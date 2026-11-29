@@ -651,3 +651,13 @@ Keep autonomy at L0/L1 and execution disabled.
 - No local checkout or local Ruff/pytest/compileall execution was available in this connector-based run. Await exact-head GitHub Actions results.
 - Limitations: parent-directory and privileged-host attacks, OS-specific ACL/key custody, and Windows/macOS/Android qualification remain unverified. Failed creation can leave a partial file; no automatic cleanup is attempted to avoid deleting a replacement.
 - Next: verify all queued exact-head workflows, then review ApprovalReceiptStore database path/locking and revocation/compromise recovery semantics. Keep trust enrollment, key activation, privilege expansion and ENABLED transitions human-gated.
+
+
+## Approval-key CI failure diagnosis and regression expectation correction — 2026-11-29
+
+- Exact-head PR merge-check run for commit `67cd522fdf61f1dd414b4e7cbbc1a6e3a4a24c07` (merge ref `999707225cf45668242dfb4297d54c81ede7eda7`) reported 529 passed and 2 failed in the full test suite. Ruff, compileall, pip check, Build and TLC passed in the failed run pair; pytest failures were assertion-message expectations only, not functional/security regressions.
+- The public-key replacement-read regression expected `public_key_path_changed`, while the established fail-closed implementation emits `public_key_changed_during_read`. Updated the test to assert the actual established error.
+- The dangling-symlink output regression expected `key_output_already_exists`, while the legacy single-key API intentionally emits `private_key_already_exists`. Updated the test to preserve compatibility.
+- Test correction commit: `17c70493473c230a695568e77e6e5d6b9916ab00`. No implementation code or safety policy was changed.
+- The exact corrected branch-head CI recheck is pending; no passing status is claimed yet for the corrected head.
+- Next: complete exact-head verification, then inspect ApprovalReceiptStore database path/locking and concurrent revocation/receipt-consumption behavior.
