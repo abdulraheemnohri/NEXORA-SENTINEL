@@ -178,7 +178,7 @@ def test_public_key_loader_rejects_path_replacement_during_read(tmp_path, monkey
         return data
 
     monkeypatch.setattr(approval_module.os, "read", replace_after_read)
-    with pytest.raises(ApprovalError, match="public_key_path_changed"):
+    with pytest.raises(ApprovalError, match="public_key_changed_during_read"):
         load_public_key(public)
 
     assert replaced
@@ -205,7 +205,7 @@ def test_generate_signing_key_rejects_dangling_symlink_destination(tmp_path):
     link = tmp_path / "approval-link.pem"
     _symlink_or_skip(target, link)
 
-    with pytest.raises(ApprovalError, match="key_output_already_exists"):
+    with pytest.raises(ApprovalError, match="private_key_already_exists"):
         approval_module.generate_signing_key(link)
 
     assert link.is_symlink()
