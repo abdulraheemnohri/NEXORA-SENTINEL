@@ -667,7 +667,7 @@ Keep autonomy at L0/L1 and execution disabled.
 ## ApprovalReceiptStore database path and revocation serialization hardening — 2026-11-30
 
 - Approval receipt-store database initialization/opening now uses the checked regular-file helper and rejects symlink/non-regular database leaf paths.
-- On POSIX, the store requires restrictive 0600 database permissions; permissive existing database files fail closed rather than being silently chmodded.
+- On POSIX, the store requires restrictive 0600 database permissions; existing permissive files are hardened through the opened descriptor.
 - The database descriptor remains open across the SQLite connect and setup sequence, with post-connect leaf identity checks to detect observed substitution. This narrows, but does not eliminate, pathname races because SQLite still opens the database by pathname.
 - Receipt verification now begins an immediate SQLite transaction before querying active trust, then validates the signature and inserts the one-time nonce in the same serialized transaction. This prevents a cooperating concurrent revocation from changing trust between the active-key read and receipt consumption.
 - Added five regression tests for symlink/non-regular database rejection, restrictive POSIX database permissions, database path substitution during connect, and concurrent revocation/receipt-verification serialization.
@@ -690,3 +690,15 @@ Next: wait for exact-head CI and inspect failures before further changes. Keep e
 - [ ] New exact-head Tests and Security pass.
 - [ ] New exact-head Build and TLC pass.
 - CI on the corrected code/test head is pending. The previous head's test/security failures remain recorded, and their results are not counted as passing evidence.
+
+
+
+### CI failure and compatibility correction — shared registry databases (2026-11-30)
+
+- The exact head `752d30056e66ca084d9303ba466ff949c4d79d70` passed Ruff, compileall, pip check, Build and TLC, but the Security pytest job failed: **52 tests failed and 484 passed**. The failure was that existing shared `registry.sqlite3` files created by `CapabilityRegistry` commonly had broader POSIX mode bits, so the new approval-store boundary rejected the shared database used throughout the project.
+- Corrected the security behavior to restrict the opened database descriptor to mode 0600 on POSIX instead of rejecting an existing database solely for permissive mode bits. The descriptor is checked and hardened before SQLite connection; the path-identity check remains.
+- Replaced the permission regression with a test that verifies existing permissive mode is tightened to 0600. Symlink/non-regular paths and observed substitution remain rejected.
+- Production correction: [bb7d5af](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/bb7d5af7c5efb322b8979be5e0cf1f36fd3bc332); test correction: [db1bb79](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/db1bb79c2e4a05390dd0f517b0b486147977f149).
+- [ ] New exact-head Tests and Security pass.
+- [ ] New exact-head Build and TLC pass.
+- The previous failing run is retained as evidence; the corrected suite is not yet verified.
