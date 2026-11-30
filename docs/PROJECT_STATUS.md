@@ -661,3 +661,21 @@ Keep autonomy at L0/L1 and execution disabled.
 - Test correction commit: `17c70493473c230a695568e77e6e5d6b9916ab00`. No implementation code or safety policy was changed.
 - The exact corrected branch-head CI recheck is pending; no passing status is claimed yet for the corrected head.
 - Next: complete exact-head verification, then inspect ApprovalReceiptStore database path/locking and concurrent revocation/receipt-consumption behavior.
+
+
+
+## ApprovalReceiptStore database path and revocation serialization hardening — 2026-11-30
+
+- Approval receipt-store database initialization/opening now uses the checked regular-file helper and rejects symlink/non-regular database leaf paths.
+- On POSIX, the store requires restrictive 0600 database permissions; permissive existing database files fail closed rather than being silently chmodded.
+- The database descriptor remains open across the SQLite connect and setup sequence, with post-connect leaf identity checks to detect observed substitution. This narrows, but does not eliminate, pathname races because SQLite still opens the database by pathname.
+- Receipt verification now begins an immediate SQLite transaction before querying active trust, then validates the signature and inserts the one-time nonce in the same serialized transaction. This prevents a cooperating concurrent revocation from changing trust between the active-key read and receipt consumption.
+- Added five regression tests for symlink/non-regular database rejection, restrictive POSIX database permissions, database path substitution during connect, and concurrent revocation/receipt-verification serialization.
+- Implementation commit: [c325652](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/c325652eaefaded53bd3b141876431419a4e091c); tests/import commits: [eb70397](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/eb70397cae32d712865922eb83fbfeb89dd86900) and [5b5ffa9](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/5b5ffa9dc2cfc520eb94f4bc7c8a426d6ff485cd).
+- [ ] Exact-head Ruff and pytest verification.
+- [ ] Exact-head compileall and dependency check.
+- [ ] Exact-head wheel build and TLC lifecycle verification.
+- Previous corrected head `26c18e2f532e1a20728ae1de0b4018fb37edd626` was verified: Tests **531 passed in 30.52s**; Security **531 passed in 30.48s**; Ruff, compileall, pip check, wheel build and TLC passed. Those results do not verify this new increment.
+- Limitations: descriptor/path identity checks cannot eliminate same-user swap-and-restore or parent-directory/privileged attacks; Windows ACL qualification and platform/device testing remain outstanding.
+
+Next: wait for exact-head CI and inspect failures before further changes. Keep execution disabled, autonomy L0/L1, trust enrollment human-controlled and PR #22 open/draft/unmerged.
