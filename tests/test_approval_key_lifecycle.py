@@ -276,3 +276,130 @@ def test_generate_keypair_preserves_replacement_public_path(tmp_path, monkeypatc
     assert public.is_symlink()
     assert not private.exists()
     assert target.read_text(encoding="utf-8") == "preserve-me"
+
+
+
+def test_approval_store_rejects_symlink_database_path(tmp_path):
+    target = tmp_path / "target.db"
+    target.write_text("preserve-me", encoding="utf-8")
+    database_link = tmp_path / "approvals.sqlite3"
+    _symlink_or_skip(target, database_link)
+
+    with pytest.raises(ApprovalError, match="approval_store_path_invalid"):
+        ApprovalReceiptStore(database_link)
+
+    assert database_link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "preserve-me"
+
+
+def test_approval_store_rejects_non_regular_database_path(tmp_path):
+    database = tmp_path / "database-directory"
+    database.mkdir()
+
+    with pytest.raises(ApprovalError, match="approval_store_path_invalid"):
+        ApprovalReceiptStore(database)
+
+
+def test_approval_store_database_permissions_are_restrictive(tmp_path):
+    if os.name != "posix":
+        pytest.skip("database mode-bit test requires POSIX")
+    database = tmp_path / "approvals.sqlite3"
+    ApprovalReceiptStore(database)
+    assert database.stat().st_mode & 0o777 == 0o600
+
+    database.chmod(0o644)
+    with pytest.raises(ApprovalError, match="approval_store_permissions_too_open"):
+        ApprovalReceiptStore(database)
+
+
+def test_approval_store_detects_path_replacement_during_connect(tmp_path, monkeypatch):
+    if os.name != "posix":
+        pytest.skip("path replacement test requires POSIX symlink semantics")
+    database = tmp_path / "approvals.sqlite3"
+    store = ApprovalReceiptStore(database)
+    target = tmp_path / "unrelated.txt"
+    target.write_text("preserve-me", encoding="utf-8")
+    real_connect = sqlite3.connect
+    replaced = False
+
+    def replace_after_connect(*args, **kwargs):
+        nonlocal replaced
+        connection = real_connect(*args, **kwargs)
+        if not replaced:
+            database.unlink()
+            _symlink_or_skip(target, database)
+            replaced = True
+        return connection
+
+    monkeypatch.setattr(approval_module.sqlite3, "connect", replace_after_connect)
+    with pytest.raises(ApprovalError, match="approval_store_path_changed"):
+        store.list_keys()
+
+    assert replaced
+    assert database.is_symlink()
+    assert target.read_text(encoding="utf-8") == "preserve-me"
+
+
+def test_receipt_verification_serializes_with_concurrent_revocation(tmp_path, monkeypatch):
+    import threading
+
+    from nexora.approval import create_receipt
+
+    private, public = _keypair(tmp_path, "race")
+    store = ApprovalReceiptStore(tmp_path / "approvals.sqlite3")
+    fingerprint = store.enroll_key(load_public_key(public), label="approver")
+    evidence = ["race-check"]
+    receipt = create_receipt(
+        load_private_key(private), capability_id=19, transition="APPROVED",
+        evidence=evidence, approver_id="operator-race", now=100,
+    )
+    real_canonical = approval_module._canonical
+    verification_entered = threading.Event()
+    release_verification = threading.Event()
+    revocation_finished = threading.Event()
+    results = []
+    errors = []
+
+    def blocking_canonical(value):
+        if "nonce" in value:
+            verification_entered.set()
+            if not release_verification.wait(timeout=5):
+                raise RuntimeError("verification release timed out")
+        return real_canonical(value)
+
+    def verify():
+        try:
+            results.append(store.verify_and_consume(
+                receipt, capability_id=19, transition="APPROVED",
+                evidence=evidence, approver_id="operator-race", now=101,
+            ))
+        except Exception as exc:
+            errors.append(exc)
+
+    def revoke():
+        try:
+            store.revoke_key(fingerprint, reason="concurrent revocation")
+        except Exception as exc:
+            errors.append(exc)
+        finally:
+            revocation_finished.set()
+
+    monkeypatch.setattr(approval_module, "_canonical", blocking_canonical)
+    verification_thread = threading.Thread(target=verify)
+    verification_thread.start()
+    assert verification_entered.wait(timeout=5)
+    revocation_thread = threading.Thread(target=revoke)
+    revocation_thread.start()
+    try:
+        assert not revocation_finished.wait(timeout=0.2)
+    finally:
+        release_verification.set()
+    verification_thread.join(timeout=5)
+    revocation_thread.join(timeout=5)
+
+    assert not verification_thread.is_alive()
+    assert not revocation_thread.is_alive()
+    assert errors == []
+    assert len(results) == 1
+    assert revocation_finished.is_set()
+    assert store.list_keys(include_revoked=False) == []
