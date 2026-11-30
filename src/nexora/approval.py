@@ -344,9 +344,9 @@ class ApprovalReceiptStore:
         except (OSError, ValueError) as exc:
             raise ApprovalError("approval_store_path_invalid") from exc
         try:
-            opened = os.fstat(descriptor)
-            if os.name == "posix" and opened.st_mode & 0o077:
-                raise ApprovalError("approval_store_permissions_too_open")
+            if os.name == "posix" and hasattr(os, "fchmod"):
+                os.fchmod(descriptor, 0o600)
+            os.fsync(descriptor)
         finally:
             os.close(descriptor)
         with self._connect() as db:
@@ -403,9 +403,10 @@ class ApprovalReceiptStore:
             raise ApprovalError("approval_store_path_invalid") from exc
         connection = None
         try:
+            if os.name == "posix" and hasattr(os, "fchmod"):
+                os.fchmod(descriptor, 0o600)
+            os.fsync(descriptor)
             opened = os.fstat(descriptor)
-            if os.name == "posix" and opened.st_mode & 0o077:
-                raise ApprovalError("approval_store_permissions_too_open")
             connection = sqlite3.connect(self.database, timeout=10)
             current = self.database.lstat()
             after = os.fstat(descriptor)
