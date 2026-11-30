@@ -372,13 +372,13 @@ def test_receipt_verification_serializes_with_concurrent_revocation(tmp_path, mo
                 receipt, capability_id=19, transition="APPROVED",
                 evidence=evidence, approver_id="operator-race", now=101,
             ))
-        except Exception as exc:
+        except (ApprovalError, sqlite3.Error, RuntimeError) as exc:
             errors.append(exc)
 
     def revoke():
         try:
             store.revoke_key(fingerprint, reason="concurrent revocation")
-        except Exception as exc:
+        except (ApprovalError, sqlite3.Error, RuntimeError) as exc:
             errors.append(exc)
         finally:
             revocation_finished.set()
