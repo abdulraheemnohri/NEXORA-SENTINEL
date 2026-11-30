@@ -301,7 +301,7 @@ def test_approval_store_rejects_non_regular_database_path(tmp_path):
         ApprovalReceiptStore(database)
 
 
-def test_approval_store_database_permissions_are_restrictive(tmp_path):
+def test_approval_store_hardens_existing_database_permissions(tmp_path):
     if os.name != "posix":
         pytest.skip("database mode-bit test requires POSIX")
     database = tmp_path / "approvals.sqlite3"
@@ -309,8 +309,9 @@ def test_approval_store_database_permissions_are_restrictive(tmp_path):
     assert database.stat().st_mode & 0o777 == 0o600
 
     database.chmod(0o644)
-    with pytest.raises(ApprovalError, match="approval_store_permissions_too_open"):
-        ApprovalReceiptStore(database)
+    store = ApprovalReceiptStore(database)
+    assert database.stat().st_mode & 0o777 == 0o600
+    assert store.list_keys() == []
 
 
 def test_approval_store_detects_path_replacement_during_connect(tmp_path, monkeypatch):
