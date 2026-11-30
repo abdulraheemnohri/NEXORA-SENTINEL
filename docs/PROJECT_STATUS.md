@@ -679,3 +679,14 @@ Keep autonomy at L0/L1 and execution disabled.
 - Limitations: descriptor/path identity checks cannot eliminate same-user swap-and-restore or parent-directory/privileged attacks; Windows ACL qualification and platform/device testing remain outstanding.
 
 Next: wait for exact-head CI and inspect failures before further changes. Keep execution disabled, autonomy L0/L1, trust enrollment human-controlled and PR #22 open/draft/unmerged.
+
+
+
+### CI correction — approval-store concurrency regression (2026-11-30)
+
+- Exact code/test head `c841ab006580c76349c13ec27c89724543b214c9` failed Ruff in both Tests and Security because the new concurrency test used two broad `except Exception` handlers (BLE001). Build and TLC passed on that head.
+- Narrowed both test handlers to `ApprovalError`, `sqlite3.Error`, and `RuntimeError`; no production code or policy was changed.
+- Correction commit: [16d75b2](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/16d75b20ab18387065ac6ef1cb686a36f1f19f42).
+- [ ] New exact-head Tests and Security pass.
+- [ ] New exact-head Build and TLC pass.
+- CI on the corrected code/test head is pending. The previous head's test/security failures remain recorded, and their results are not counted as passing evidence.
