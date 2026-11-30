@@ -337,6 +337,18 @@ class ApprovalReceiptStore:
     def __init__(self, database: Path):
         self.database = Path(database)
         self.database.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            descriptor = open_regular_file(
+                self.database, os.O_CREAT | os.O_RDWR, 0o600,
+            )
+        except (OSError, ValueError) as exc:
+            raise ApprovalError("approval_store_path_invalid") from exc
+        try:
+            opened = os.fstat(descriptor)
+            if os.name == "posix" and opened.st_mode & 0o077:
+                raise ApprovalError("approval_store_permissions_too_open")
+        finally:
+            os.close(descriptor)
         with self._connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS trusted_signing_keys (
@@ -385,12 +397,46 @@ class ApprovalReceiptStore:
             )
 
     def _connect(self):
-        db = sqlite3.connect(self.database, timeout=10)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA journal_mode=WAL")
-        db.execute("PRAGMA synchronous=FULL")
-        return db
+        try:
+            descriptor = open_regular_file(self.database, os.O_RDWR)
+        except (OSError, ValueError) as exc:
+            raise ApprovalError("approval_store_path_invalid") from exc
+        connection = None
+        try:
+            opened = os.fstat(descriptor)
+            if os.name == "posix" and opened.st_mode & 0o077:
+                raise ApprovalError("approval_store_permissions_too_open")
+            connection = sqlite3.connect(self.database, timeout=10)
+            current = self.database.lstat()
+            after = os.fstat(descriptor)
+            same_identity = (
+                stat.S_ISREG(current.st_mode)
+                and current.st_dev == after.st_dev
+                and (
+                    not current.st_ino
+                    or not after.st_ino
+                    or current.st_ino == after.st_ino
+                )
+                and opened.st_dev == after.st_dev
+                and (
+                    not opened.st_ino
+                    or not after.st_ino
+                    or opened.st_ino == after.st_ino
+                )
+            )
+            if not same_identity:
+                raise ApprovalError("approval_store_path_changed")
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA synchronous=FULL")
+            return connection
+        except Exception:
+            if connection is not None:
+                connection.close()
+            raise
+        finally:
+            os.close(descriptor)
 
     def enroll_key(
         self, public_key: Ed25519PublicKey, *, label: str,
@@ -620,6 +666,8 @@ class ApprovalReceiptStore:
             fingerprint = payload["key_fingerprint"]
             manager = self._connect() if connection is None else nullcontext(connection)
             with manager as db:
+                if connection is None:
+                    db.execute("BEGIN IMMEDIATE")
                 row = db.execute(
                     "SELECT public_key,expires_at FROM trusted_signing_keys WHERE fingerprint=? AND active=1",
                     (fingerprint,),
@@ -635,8 +683,6 @@ class ApprovalReceiptStore:
                     key.verify(signature, _canonical(payload))
                 except Exception as exc:
                     raise ApprovalError("receipt_signature_invalid") from exc
-                if connection is None:
-                    db.execute("BEGIN IMMEDIATE")
                 try:
                     db.execute(
                         "INSERT INTO consumed_approval_receipts(nonce,fingerprint,capability_id,transition,consumed_at) VALUES(?,?,?,?,?)",
