@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import threading
 
 import pytest
 
@@ -341,8 +342,6 @@ def test_approval_store_detects_path_replacement_during_connect(tmp_path, monkey
 
 
 def test_receipt_verification_serializes_with_concurrent_revocation(tmp_path, monkeypatch):
-    import threading
-
     from nexora.approval import create_receipt
 
     private, public = _keypair(tmp_path, "race")
