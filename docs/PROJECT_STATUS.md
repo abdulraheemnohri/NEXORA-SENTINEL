@@ -702,3 +702,23 @@ Next: wait for exact-head CI and inspect failures before further changes. Keep e
 - [ ] New exact-head Tests and Security pass.
 - [ ] New exact-head Build and TLC pass.
 - The previous failing run is retained as evidence; the corrected suite is not yet verified.
+
+
+
+## Approval signing-key history REPLACE guard — 2026-12-01
+
+- Fresh inspection confirmed PR #1 is already merged into `main`; continued on the existing open/draft PR #22 branch `hardening/audit-transition-serialization`.
+- Rechecked exact pre-increment head `a77cbfeaef339f34d8a18fb3399d86e1559a07a1`: Tests, Security, Build and Formal Verification all completed successfully. The latest exact-head run results are recorded in the PR conversation and workflow pages; the prior status entry has been superseded.
+- Review found that SQLite's `INSERT OR REPLACE` conflict handling can replace an existing `signing_key_events` row without invoking the existing DELETE trigger when `recursive_triggers` is disabled (the default for a plain sqlite3 connection). The existing append-only test covered DELETE only.
+- Added `signing_key_events_no_replace`, a BEFORE INSERT trigger that rejects an explicitly reused event_id. It protects the existing event row even when the caller uses a normal SQLite connection with recursive triggers disabled.
+- Added a regression that confirms `PRAGMA recursive_triggers=0`, attempts `INSERT OR REPLACE` against an existing event_id, expects the append-only error, and verifies the original event is unchanged.
+- Implementation commit: [ac666d0](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/ac666d042ffbce0d9680ae1b7e4fb3a4d111b5fb).
+- Regression test commit: [3af0ccd](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/3af0ccd6b3d4be623dc487cb1f54cc036ff56776).
+- [ ] Exact-head Ruff and pytest verification.
+- [ ] Exact-head compileall and dependency check.
+- [ ] Exact-head wheel build and TLC lifecycle verification.
+- Limitation: SQLite triggers protect against ordinary SQL writes that respect schema objects; a user with direct database-file control can still drop triggers, rewrite the database or replace the file. This is not tamper-proof independent witness storage.
+- Canonical capability definitions 1–84 and meta-rules 1–15 remain unavailable as verifiable original text. The partial excerpts in `docs/SOURCE_RECOVERY.md` are explicitly unauthenticated and were not imported. The interaction matrix remains unpopulated; unknown pairs stay denied or require human review.
+- Safety remains unchanged: autonomy L0/L1, execution disabled, trust enrollment and privilege expansion human-gated, ENABLED lifecycle transitions human-gated. PR #22 remains open, draft and unmerged.
+
+Next: wait for exact-head CI and inspect any failures before further implementation. If green, continue the audit-integrity review of approval-key event history and its external witness/backup recovery boundary; do not claim append-only history is tamper-proof.
