@@ -722,3 +722,25 @@ Next: wait for exact-head CI and inspect failures before further changes. Keep e
 - Safety remains unchanged: autonomy L0/L1, execution disabled, trust enrollment and privilege expansion human-gated, ENABLED lifecycle transitions human-gated. PR #22 remains open, draft and unmerged.
 
 Next: wait for exact-head CI and inspect any failures before further implementation. If green, continue the audit-integrity review of approval-key event history and its external witness/backup recovery boundary; do not claim append-only history is tamper-proof.
+
+
+
+### Exact-head verification — approval signing-key history REPLACE guard (2026-12-01)
+
+Final documentation-head commit: `b9fc500f0c8a22641b5408eda987d0aec6ad433a`.
+
+- [x] Tests workflow — **537 passed in 30.17s**.
+- [x] Security workflow — **537 passed in 31.24s**.
+- [x] Ruff — `ruff check src tests` reported “All checks passed!” in Security.
+- [x] Python compileall — passed in Tests and Security.
+- [x] Security dependency check — `pip check` passed.
+- [x] Wheel build — passed.
+- [x] TLC lifecycle safety model check — passed.
+- Exact-head evidence: [Tests — 46570871571](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871571), [Security — 46570871515](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871515), [Build — 46570871516](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871516), [Formal Verification — 46570871495](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871495).
+- The code change is [ac666d0](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/ac666d042ffbce0d9680ae1b7e4fb3a4d111b5fb); the regression is [3af0ccd](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/3af0ccd6b3d4be623dc487cb1f54cc036ff56776). The final documentation head above includes both.
+- Source recovery was rechecked against the repository's `docs/SOURCE_RECOVERY.md`, targeted conversation context and Library search. The partial excerpts for capabilities 1–6 and meta-rule 1 remain explicitly unauthenticated; no canonical definitions were imported. The exact original 1–84 / 1–15 source remains blocked. Interaction-matrix entries remain empty/unknown and fail closed.
+- Process note: an intermediate GitHub Contents API update briefly created an empty `src/nexora/approval.py` commit (`add2421`). The file was immediately restored to its pre-update blob in `27d7686` before the actual guard was applied. The final tested tree contains the full module plus the new trigger; the intermediate commit remains visible in branch history and was not used as a verification head.
+- No local checkout or local pytest/Ruff/compileall run was performed; the evidence above is from GitHub Actions.
+- SQLite schema triggers are not tamper-proof against a database owner who can alter the schema or file. External/off-device witness anchoring and OS/device qualification remain outstanding.
+
+Next: review how approval-key history is anchored into independently controlled witness/backup records, and verify recovery detects out-of-band database replacement or schema tampering. Keep trust enrollment, execution and privilege expansion disabled/human-gated.
