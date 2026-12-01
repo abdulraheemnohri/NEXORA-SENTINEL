@@ -381,6 +381,15 @@ class ApprovalReceiptStore:
                 BEFORE DELETE ON signing_key_events BEGIN
                     SELECT RAISE(ABORT, 'signing key history is append-only');
                 END;
+                CREATE TRIGGER IF NOT EXISTS signing_key_events_no_replace
+                BEFORE INSERT ON signing_key_events
+                WHEN EXISTS (
+                    SELECT 1 FROM signing_key_events
+                    WHERE event_id = NEW.event_id
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'signing key history is append-only');
+                END;
             """)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(trusted_signing_keys)")}
             for name, definition in (
