@@ -672,9 +672,9 @@ Keep autonomy at L0/L1 and execution disabled.
 - Receipt verification now begins an immediate SQLite transaction before querying active trust, then validates the signature and inserts the one-time nonce in the same serialized transaction. This prevents a cooperating concurrent revocation from changing trust between the active-key read and receipt consumption.
 - Added five regression tests for symlink/non-regular database rejection, restrictive POSIX database permissions, database path substitution during connect, and concurrent revocation/receipt-verification serialization.
 - Implementation commit: [c325652](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/c325652eaefaded53bd3b141876431419a4e091c); tests/import commits: [eb70397](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/eb70397cae32d712865922eb83fbfeb89dd86900) and [5b5ffa9](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/5b5ffa9dc2cfc520eb94f4bc7c8a426d6ff485cd).
-- [ ] Exact-head Ruff and pytest verification.
-- [ ] Exact-head compileall and dependency check.
-- [ ] Exact-head wheel build and TLC lifecycle verification.
+- [x] Exact-head Ruff and pytest verification — **537 passed** in both Tests and Security.
+- [x] Exact-head compileall and dependency check — Ruff, compileall and pip check passed.
+- [x] Exact-head wheel build and TLC lifecycle verification — both passed.
 - Previous corrected head `26c18e2f532e1a20728ae1de0b4018fb37edd626` was verified: Tests **531 passed in 30.52s**; Security **531 passed in 30.48s**; Ruff, compileall, pip check, wheel build and TLC passed. Those results do not verify this new increment.
 - Limitations: descriptor/path identity checks cannot eliminate same-user swap-and-restore or parent-directory/privileged attacks; Windows ACL qualification and platform/device testing remain outstanding.
 
@@ -721,7 +721,7 @@ Next: wait for exact-head CI and inspect failures before further changes. Keep e
 - Canonical capability definitions 1–84 and meta-rules 1–15 remain unavailable as verifiable original text. The partial excerpts in `docs/SOURCE_RECOVERY.md` are explicitly unauthenticated and were not imported. The interaction matrix remains unpopulated; unknown pairs stay denied or require human review.
 - Safety remains unchanged: autonomy L0/L1, execution disabled, trust enrollment and privilege expansion human-gated, ENABLED lifecycle transitions human-gated. PR #22 remains open, draft and unmerged.
 
-Next: wait for exact-head CI and inspect any failures before further implementation. If green, continue the audit-integrity review of approval-key event history and its external witness/backup recovery boundary; do not claim append-only history is tamper-proof.
+Next: continue the audit-integrity review of approval-key event history and its external witness/backup recovery boundary; do not claim append-only history is tamper-proof.
 
 
 
@@ -737,6 +737,7 @@ Final documentation-head commit: `b9fc500f0c8a22641b5408eda987d0aec6ad433a`.
 - [x] Wheel build — passed.
 - [x] TLC lifecycle safety model check — passed.
 - Exact-head evidence: [Tests — 46570871571](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871571), [Security — 46570871515](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871515), [Build — 46570871516](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871516), [Formal Verification — 46570871495](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46570871495).
+- Documentation-only follow-up head `5aa9826c6785d5e94452e44ba2ceebce67ed36f6` also passed all four workflows: Tests **537 passed in 30.80s**, Security **537 passed in 28.56s**, Ruff/compileall/pip check passed, wheel build passed and TLC passed. Runs: [Tests — 46571049522](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46571049522), [Security — 46571049446](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46571049446), [Build — 46571049469](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46571049469), [Formal — 46571049439](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/46571049439).
 - The code change is [ac666d0](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/ac666d042ffbce0d9680ae1b7e4fb3a4d111b5fb); the regression is [3af0ccd](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/3af0ccd6b3d4be623dc487cb1f54cc036ff56776). The final documentation head above includes both.
 - Source recovery was rechecked against the repository's `docs/SOURCE_RECOVERY.md`, targeted conversation context and Library search. The partial excerpts for capabilities 1–6 and meta-rule 1 remain explicitly unauthenticated; no canonical definitions were imported. The exact original 1–84 / 1–15 source remains blocked. Interaction-matrix entries remain empty/unknown and fail closed.
 - Process note: an intermediate GitHub Contents API update briefly created an empty `src/nexora/approval.py` commit (`add2421`). The file was immediately restored to its pre-update blob in `27d7686` before the actual guard was applied. The final tested tree contains the full module plus the new trigger; the intermediate commit remains visible in branch history and was not used as a verification head.
