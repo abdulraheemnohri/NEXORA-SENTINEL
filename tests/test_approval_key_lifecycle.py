@@ -103,6 +103,34 @@ def test_key_history_is_append_only(tmp_path):
     with sqlite3.connect(database) as db, pytest.raises(sqlite3.DatabaseError, match="append-only"):
         db.execute("DELETE FROM signing_key_events")
 
+def test_key_history_rejects_insert_or_replace_without_recursive_triggers(tmp_path):
+    _, public = _keypair(tmp_path, "replace")
+    database = tmp_path / "approvals.sqlite3"
+    store = ApprovalReceiptStore(database)
+    store.enroll_key(load_public_key(public), label="operator")
+    original = store.key_history()[0]
+
+    # A plain sqlite3 connection has recursive_triggers disabled by default.
+    with sqlite3.connect(database) as db:
+        assert db.execute("PRAGMA recursive_triggers").fetchone()[0] == 0
+        with pytest.raises(sqlite3.DatabaseError, match="append-only"):
+            db.execute(
+                """INSERT OR REPLACE INTO signing_key_events
+                   (event_id,event_type,fingerprint,related_fingerprint,reason,created_at)
+                   VALUES(?,?,?,?,?,?)""",
+                (
+                    original["event_id"],
+                    "REVOKED",
+                    original["fingerprint"],
+                    None,
+                    "replacement attempt",
+                    original["created_at"] + 1,
+                ),
+            )
+
+    assert store.key_history() == [original]
+
+
 
 
 def _symlink_or_skip(target, link):
