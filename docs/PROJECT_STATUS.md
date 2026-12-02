@@ -745,3 +745,20 @@ Final documentation-head commit: `b9fc500f0c8a22641b5408eda987d0aec6ad433a`.
 - SQLite schema triggers are not tamper-proof against a database owner who can alter the schema or file. External/off-device witness anchoring and OS/device qualification remain outstanding.
 
 Next: review how approval-key history is anchored into independently controlled witness/backup records, and verify recovery detects out-of-band database replacement or schema tampering. Keep trust enrollment, execution and privilege expansion disabled/human-gated.
+
+## Approval-key history schema tamper detection — 2026-12-02
+
+- Fresh inspection confirmed PR #22 remains open/draft/unmerged on `hardening/audit-transition-serialization`; PR #1 is already merged into main. Exact previous documentation-head workflows completed successfully: Tests and Security **537 passed**, Ruff/compileall/pip check passed, wheel build and TLC passed.
+- Review found `CREATE TRIGGER IF NOT EXISTS` silently preserves an existing trigger with the same name even if it has been dropped/recreated with weakened SQL. The store previously did not validate the trigger definitions before continuing.
+- Added a preflight check for an existing approval store: the signing-key history table must exist alongside the trusted-key table, and all three append-only guards must match the expected normalized SQL before any schema initialization continues. A missing or altered guard now raises `key_history_schema_integrity_failed` and is not silently repaired.
+- The expected guards cover UPDATE, DELETE and event-ID INSERT OR REPLACE. New databases still create the guards and verify them immediately afterward.
+- Implementation: [f67f1126](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/f67f1126fe14279fddbb0145a38cfc5b69ad5fbb).
+- Added regressions for a dropped guard and a weakened same-name guard: [70445144](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/70445144b5569b5f05a78cf2212a9bc246ad8078).
+- [ ] Exact-head Ruff and pytest.
+- [ ] Exact-head compileall and dependency check.
+- [ ] Exact-head wheel build and TLC lifecycle verification.
+- No local checkout or local test execution was available; exact-head GitHub Actions is required before marking this increment verified.
+- Limitation: detecting missing/altered trigger definitions protects against schema drift visible at store open, but cannot prove the history was not modified while a guard was absent, nor defend against an attacker able to replace the database, rewrite rows and restore the schema. Independent witness anchoring remains required.
+- Original capabilities 1–84, meta-rules 1–15 and the interaction matrix remain unavailable as authenticated canonical source. No definitions were inferred/imported. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED states remain human-gated.
+
+Next: inspect exact-head CI; if green, extend approval-history integrity to an externally verifiable checkpoint/backup binding. Keep PR #22 open, draft and unmerged.
