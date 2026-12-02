@@ -431,3 +431,42 @@ def test_receipt_verification_serializes_with_concurrent_revocation(tmp_path, mo
     assert len(results) == 1
     assert revocation_finished.is_set()
     assert store.list_keys(include_revoked=False) == []
+
+def test_approval_store_fails_closed_when_history_guard_is_missing(tmp_path):
+    _, public = _keypair(tmp_path, "missing-guard")
+    database = tmp_path / "approvals.sqlite3"
+    store = ApprovalReceiptStore(database)
+    store.enroll_key(load_public_key(public), label="operator")
+
+    with sqlite3.connect(database) as db:
+        db.execute("DROP TRIGGER signing_key_events_no_replace")
+
+    with pytest.raises(ApprovalError, match="key_history_schema_integrity_failed"):
+        ApprovalReceiptStore(database)
+
+    with sqlite3.connect(database) as db:
+        assert db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='trigger' "
+            "AND name='signing_key_events_no_replace'"
+        ).fetchone() is None
+
+
+def test_approval_store_fails_closed_when_history_guard_is_weakened(tmp_path):
+    _, public = _keypair(tmp_path, "weakened-guard")
+    database = tmp_path / "approvals.sqlite3"
+    store = ApprovalReceiptStore(database)
+    store.enroll_key(load_public_key(public), label="operator")
+
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+            DROP TRIGGER signing_key_events_no_replace;
+            CREATE TRIGGER signing_key_events_no_replace
+            BEFORE INSERT ON signing_key_events
+            WHEN 0
+            BEGIN
+                SELECT RAISE(ABORT, 'signing key history is append-only');
+            END;
+        """)
+
+    with pytest.raises(ApprovalError, match="key_history_schema_integrity_failed"):
+        ApprovalReceiptStore(database)
