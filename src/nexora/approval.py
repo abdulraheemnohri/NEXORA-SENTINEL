@@ -36,6 +36,40 @@ class ApprovalError(RuntimeError):
     """Raised when an approval receipt or signing key is invalid."""
 
 
+def _normalized_trigger_sql(sql: str) -> str:
+    """Normalize SQLite trigger text for fail-closed schema verification."""
+    return " ".join(sql.casefold().split()).rstrip(";")
+
+def _verify_key_history_guards(db: sqlite3.Connection) -> None:
+    """Reject missing or altered append-only guards on an existing key history."""
+    expected = {
+        "signing_key_events_no_update": (
+            "create trigger signing_key_events_no_update before update on "
+            "signing_key_events begin select raise(abort, "
+            "'signing key history is append-only'); end"
+        ),
+        "signing_key_events_no_delete": (
+            "create trigger signing_key_events_no_delete before delete on "
+            "signing_key_events begin select raise(abort, "
+            "'signing key history is append-only'); end"
+        ),
+        "signing_key_events_no_replace": (
+            "create trigger signing_key_events_no_replace before insert on "
+            "signing_key_events when exists ( select 1 from signing_key_events "
+            "where event_id = new.event_id ) begin select raise(abort, "
+            "'signing key history is append-only'); end"
+        ),
+    }
+    rows = db.execute(
+        "SELECT name,sql FROM sqlite_master WHERE type='trigger' "
+        "AND tbl_name='signing_key_events'"
+    ).fetchall()
+    actual = {row["name"]: _normalized_trigger_sql(row["sql"]) for row in rows}
+    for name, definition in expected.items():
+        if actual.get(name) != definition:
+            raise ApprovalError("key_history_schema_integrity_failed")
+
+
 def _canonical(value: dict[str, Any]) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -350,6 +384,17 @@ class ApprovalReceiptStore:
         finally:
             os.close(descriptor)
         with self._connect() as db:
+            existing_tables = {
+                row["name"] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+            if "trusted_signing_keys" in existing_tables:
+                if "signing_key_events" not in existing_tables:
+                    raise ApprovalError("key_history_schema_integrity_failed")
+                _verify_key_history_guards(db)
+            elif "signing_key_events" in existing_tables:
+                raise ApprovalError("key_history_schema_integrity_failed")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS trusted_signing_keys (
                     fingerprint TEXT PRIMARY KEY,
@@ -391,6 +436,7 @@ class ApprovalReceiptStore:
                     SELECT RAISE(ABORT, 'signing key history is append-only');
                 END;
             """)
+            _verify_key_history_guards(db)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(trusted_signing_keys)")}
             for name, definition in (
                 ("revoked_at", "INTEGER"),
