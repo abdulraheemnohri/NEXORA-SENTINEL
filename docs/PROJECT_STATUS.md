@@ -762,3 +762,18 @@ Next: review how approval-key history is anchored into independently controlled 
 - Original capabilities 1–84, meta-rules 1–15 and the interaction matrix remain unavailable as authenticated canonical source. No definitions were inferred/imported. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED states remain human-gated.
 
 Next: inspect exact-head CI; if green, extend approval-history integrity to an externally verifiable checkpoint/backup binding. Keep PR #22 open, draft and unmerged.
+
+
+## Legacy approval-store migration compatibility correction — 2026-12-03
+
+- Fresh inspection of the prior exact-head CI found Tests and Security both failed on the same existing migration regression: `test_legacy_trust_rows_receive_expiry_during_migration` (538 passed, 1 failed in each workflow). Ruff passed; the test failure occurred because the new history-schema preflight treated a known pre-history legacy trust table as a tampered modern database.
+- Corrected the preflight to allow migration only when the existing `trusted_signing_keys` table has the exact legacy five-column schema (`fingerprint`, `public_key`, `label`, `active`, `enrolled_at`) and no history table. The normal initialization then creates the history table and all guards, and immediately verifies them. Any other database missing the history table still fails closed; existing modern stores still require the full verified history schema.
+- Implementation commit: [31c00faf](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/31c00fafc23cb43dd7fc93d6e7819914736828bf).
+- [ ] Exact-head Tests and Security pytest.
+- [ ] Exact-head Ruff, compileall and pip check.
+- [ ] Exact-head wheel build and TLC verification.
+- No local checkout or local test run was available. Exact-head GitHub Actions evidence is pending; no passing result is claimed yet.
+- Source recovery remains blocked: prior-conversation retrieval did not return canonical verbatim capabilities 1–84, meta-rules 1–15 or the populated interaction matrix. Repository history indicates a separate source-backed catalogue of IDs 85–264 and 30 meta-rules, but that is not a substitute for the missing original material. Unknown matrix pairs remain blocked/escalated.
+- Safety remains unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED transitions human-gated. PR #22 remains open/draft/unmerged.
+
+Next: inspect exact-head CI and correct any failures before starting another increment. If green, continue the independent witness/recovery binding review; do not claim SQLite triggers alone provide tamper-proof custody.
