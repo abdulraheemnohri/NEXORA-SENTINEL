@@ -391,8 +391,18 @@ class ApprovalReceiptStore:
             }
             if "trusted_signing_keys" in existing_tables:
                 if "signing_key_events" not in existing_tables:
-                    raise ApprovalError("key_history_schema_integrity_failed")
-                _verify_key_history_guards(db)
+                    legacy_columns = {
+                        row["name"] for row in db.execute(
+                            "PRAGMA table_info(trusted_signing_keys)"
+                        )
+                    }
+                    expected_legacy_columns = {
+                        "fingerprint", "public_key", "label", "active", "enrolled_at",
+                    }
+                    if legacy_columns != expected_legacy_columns:
+                        raise ApprovalError("key_history_schema_integrity_failed")
+                else:
+                    _verify_key_history_guards(db)
             elif "signing_key_events" in existing_tables:
                 raise ApprovalError("key_history_schema_integrity_failed")
             db.executescript("""
