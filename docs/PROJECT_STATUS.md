@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-11-28
+Last updated: 2026-12-04
 
 ## Current milestone
 
