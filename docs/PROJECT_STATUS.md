@@ -777,3 +777,20 @@ Next: inspect exact-head CI; if green, extend approval-history integrity to an e
 - Safety remains unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED transitions human-gated. PR #22 remains open/draft/unmerged.
 
 Next: inspect exact-head CI and correct any failures before starting another increment. If green, continue the independent witness/recovery binding review; do not claim SQLite triggers alone provide tamper-proof custody.
+
+
+## Witness key-inspection path hardening — 2026-12-04
+
+- Replaced the witness-independence inspector's `lstat()` followed by pathname-based `read_bytes()` with checked descriptor opening through the shared `open_regular_file` helper.
+- Private-key inspection now enforces a 64 KiB read bound, derives POSIX permissions from `fstat`, reads from the opened descriptor, and compares descriptor identity with the current path after the read.
+- File reuse detection now compares descriptor-derived device/inode identities, detecting hard-linked paths that lexical path comparisons alone miss.
+- Added regressions for path replacement after open, oversized private-key input and hard-linked key paths.
+- Implementation: [1d5b8c7](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/1d5b8c707fea6e613231a1c178ea7136f51f8185); tests: [14ebbdb](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/14ebbdb25ccd208e6ea06c19bddd3e7ed1d766d6).
+- [ ] Exact-head Ruff and pytest.
+- [ ] Exact-head compileall and dependency check.
+- [ ] Exact-head wheel build and TLC lifecycle verification.
+- No local checkout or local test execution was available; GitHub Actions must verify this increment.
+- This remains a local key-separation diagnostic. It cannot establish off-device custody, separate administrators, hardware-backed keys or remote witness operation.
+- Original canonical capability definitions 1–84, meta-rules 1–15 and the interaction matrix remain blocked pending authenticated source. Unknown pairs remain denied/escalated. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions remain human-gated.
+
+Next: inspect exact-head CI; if green, continue the approval-history to independently held witness checkpoint/recovery binding review. Keep PR #22 open, draft and unmerged.
