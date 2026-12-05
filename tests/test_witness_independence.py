@@ -141,3 +141,58 @@ def test_witness_independence_detects_hardlinked_key_files(tmp_path):
 
     assert report["checks"]["file_paths_unique"] is False
     assert report["status"] == "LOCAL_SEPARATION_NOT_ESTABLISHED"
+
+
+
+def test_witness_independence_rejects_in_place_key_change_during_read(
+    tmp_path, monkeypatch,
+):
+    import nexora.witness_independence as module
+
+    backup = _write_private(
+        tmp_path / "backup" / "backup.pem", Ed25519PrivateKey.generate(),
+    )
+    update = _write_private(
+        tmp_path / "update" / "update.pem", Ed25519PrivateKey.generate(),
+    )
+    witness = _write_private(
+        tmp_path / "witness" / "witness.pem", Ed25519PrivateKey.generate(),
+    )
+    replacement = _write_private(
+        tmp_path / "replacement.pem", Ed25519PrivateKey.generate(),
+    )
+    replacement_bytes = replacement.read_bytes()
+    assert len(replacement_bytes) == witness.stat().st_size
+
+    real_fdopen = os.fdopen
+    changed = False
+
+    class MutatingReader:
+        def __init__(self, stream):
+            self.stream = stream
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return self.stream.__exit__(exc_type, exc_value, traceback)
+
+        def read(self, size=-1):
+            nonlocal changed
+            data = self.stream.read(size)
+            if data and not changed:
+                # Rewrite the same inode after the inspector captured its
+                # initial fstat but before it performs the final fstat.
+                witness.write_bytes(replacement_bytes)
+                changed = True
+            return data
+
+    def mutating_fdopen(descriptor, *args, **kwargs):
+        return MutatingReader(real_fdopen(descriptor, *args, **kwargs))
+
+    monkeypatch.setattr(module.os, "fdopen", mutating_fdopen)
+    with pytest.raises(WitnessIndependenceError, match="witness_key_path_changed"):
+        inspect_witness_independence(backup, update, witness)
+
+    assert changed
+    assert witness.read_bytes() == replacement_bytes
