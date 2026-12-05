@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Current milestone
 
@@ -794,3 +794,21 @@ Next: inspect exact-head CI and correct any failures before starting another inc
 - Original canonical capability definitions 1–84, meta-rules 1–15 and the interaction matrix remain blocked pending authenticated source. Unknown pairs remain denied/escalated. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions remain human-gated.
 
 Next: inspect exact-head CI; if green, continue the approval-history to independently held witness checkpoint/recovery binding review. Keep PR #22 open, draft and unmerged.
+
+
+## Witness key in-place mutation detection — 2026-12-05
+
+- The read-only witness-independence inspector now compares descriptor metadata before and after reading private-key bytes: size, modification time, change time, permission bits and link count, in addition to device/inode and path identity.
+- This rejects observed same-inode rewrites or metadata changes during inspection; checking only device/inode was insufficient because an attacker can modify file contents without replacing the inode.
+- Added a regression that rewrites the same witness-key inode with another valid PEM key after the inspector reads the original bytes and verifies that the metadata change is rejected.
+- Implementation: [3e6e37c](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/3e6e37cb705c9024a1ce4709d74e64c0f45e8f2e).
+- Regression: [3c8f40e](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/3c8f40ec004229e1e7710aedd9a78f8a0c3eab59).
+- [ ] Exact-head Ruff and pytest.
+- [ ] Exact-head compileall and pip check.
+- [ ] Exact-head wheel build and TLC lifecycle verification.
+- Previous head `45f8b70e8756698735a338026aa67865cad75de0` passed Tests, Security, Build and Formal Verification. The new implementation/test head is not yet verified; no passing claim is made for this increment.
+- No local Windows checkout or test execution was available. Exact-head GitHub Actions is required.
+- This remains a local key-separation diagnostic. It does not prove independent host custody, remote witnessing, hardware-backed keys or independent operator control.
+- Original capabilities 1–84, meta-rules 1–15 and the complete interaction matrix remain blocked pending authenticated source. Unknown matrix pairs remain denied/escalated. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions remain human-gated.
+
+Next: verify exact-head CI, then continue approval-history to independently held witness checkpoint/recovery binding. Keep PR #22 open, draft and unmerged.
