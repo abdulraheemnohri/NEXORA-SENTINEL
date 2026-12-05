@@ -58,10 +58,18 @@ def _inspect_private_key(path: Path, role: str) -> dict[str, Any]:
         except OSError as exc:
             raise WitnessIndependenceError(f"{role}_key_path_changed") from exc
         identity = (opened.st_dev, opened.st_ino)
+        metadata_stable = (
+            opened.st_size == after.st_size
+            and opened.st_mtime_ns == after.st_mtime_ns
+            and opened.st_ctime_ns == after.st_ctime_ns
+            and stat.S_IMODE(opened.st_mode) == stat.S_IMODE(after.st_mode)
+            and opened.st_nlink == after.st_nlink
+        )
         if (
             not stat.S_ISREG(current.st_mode)
             or identity != (after.st_dev, after.st_ino)
             or identity != (current.st_dev, current.st_ino)
+            or not metadata_stable
         ):
             raise WitnessIndependenceError(f"{role}_key_path_changed")
     except WitnessIndependenceError:
