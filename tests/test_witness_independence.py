@@ -184,6 +184,13 @@ def test_witness_independence_rejects_in_place_key_change_during_read(
                 # Rewrite the same inode after the inspector captured its
                 # initial fstat but before it performs the final fstat.
                 witness.write_bytes(replacement_bytes)
+                # Force a distinct nanosecond mtime so this regression is
+                # deterministic even on fast/low-resolution CI filesystems.
+                current_stat = witness.stat()
+                os.utime(
+                    witness,
+                    ns=(current_stat.st_atime_ns, current_stat.st_mtime_ns + 1_000_000_000),
+                )
                 changed = True
             return data
 
