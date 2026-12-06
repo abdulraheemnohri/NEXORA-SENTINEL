@@ -812,3 +812,15 @@ Next: inspect exact-head CI; if green, continue the approval-history to independ
 - Original capabilities 1–84, meta-rules 1–15 and the complete interaction matrix remain blocked pending authenticated source. Unknown matrix pairs remain denied/escalated. Autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions remain human-gated.
 
 Next: verify exact-head CI, then continue approval-history to independently held witness checkpoint/recovery binding. Keep PR #22 open, draft and unmerged.
+
+
+## Deterministic witness mutation regression correction — 2026-12-06
+
+- Exact-head Tests and Security runs for `06fe7c277f3fa951cd321a6f2bffed4c12c3a8d5` failed: **542 passed, 1 failed** in each pytest job. Ruff, compileall, pip check, Build and TLC passed.
+- The sole failure was the new same-inode mutation regression: a fast CI filesystem did not guarantee a distinguishable timestamp when the file was rewritten with same-length bytes. The production metadata-stability check was not shown to fail; the test's timestamp assumption was nondeterministic.
+- Corrected the regression to explicitly advance the same inode's `mtime_ns` by one second after rewriting, ensuring the test exercises metadata-change detection deterministically. No production policy or behavior was changed.
+- Test correction commit: [0ba5c0d](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/0ba5c0d3b797c3ce85d429319aa63cc2f0f73a18).
+- [ ] Re-run exact-head Tests and Security pytest, Ruff, compileall and pip check.
+- [ ] Re-run exact-head wheel build and TLC.
+- Prior exact code head `3e6e37cb705c9024a1ce4709d74e64c0f45e8f2e` passed all four workflows, but the added regression at `3c8f40ec004229e1e7710aedd9a78f8a0c3eab59` exposed the nondeterministic assertion. The corrected test is not yet verified.
+- Continue with no unrelated feature work until this CI correction is green. Keep PR #22 draft/open/unmerged; execution disabled and autonomy L0/L1.
