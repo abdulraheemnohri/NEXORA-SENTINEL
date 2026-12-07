@@ -195,7 +195,11 @@ def test_witness_independence_rejects_in_place_key_change_during_read(
             return data
 
     def mutating_fdopen(descriptor, *args, **kwargs):
-        return MutatingReader(real_fdopen(descriptor, *args, **kwargs))
+        opened = os.fstat(descriptor)
+        target = witness.stat()
+        if (opened.st_dev, opened.st_ino) == (target.st_dev, target.st_ino):
+            return MutatingReader(real_fdopen(descriptor, *args, **kwargs))
+        return real_fdopen(descriptor, *args, **kwargs)
 
     monkeypatch.setattr(module.os, "fdopen", mutating_fdopen)
     with pytest.raises(WitnessIndependenceError, match="witness_key_path_changed"):
