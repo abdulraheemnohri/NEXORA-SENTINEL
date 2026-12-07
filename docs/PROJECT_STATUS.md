@@ -824,3 +824,13 @@ Next: verify exact-head CI, then continue approval-history to independently held
 - [ ] Re-run exact-head wheel build and TLC.
 - Prior exact code head `3e6e37cb705c9024a1ce4709d74e64c0f45e8f2e` passed all four workflows, but the added regression at `3c8f40ec004229e1e7710aedd9a78f8a0c3eab59` exposed the nondeterministic assertion. The corrected test is not yet verified.
 - Continue with no unrelated feature work until this CI correction is green. Keep PR #22 draft/open/unmerged; execution disabled and autonomy L0/L1.
+
+
+## Witness mutation regression targeting correction — 2026-12-07
+
+- Re-inspected exact-head CI for the deterministic regression correction. Tests and Security still failed: 542 passed, 1 failed. The failure was not a timestamp-resolution issue: the test's monkeypatched os.fdopen mutated the witness file during the earlier backup-key read, before the witness inspector captured its initial metadata. The test therefore did not exercise the intended race.
+- Corrected the test hook to compare the opened descriptor's device/inode with the witness file and mutate only when the witness descriptor itself is being read. Other key reads now use the original fdopen unchanged.
+- This is a regression-test targeting correction only; production code and safety policy are unchanged. Exact-head Ruff/pytest/compileall/pip check/build/TLC must be rerun before this increment is considered verified.
+- Correction commit: 2c6c3aa8c05f52c2e6e3075e40fa3be45efc57af
+- Blockers remain: authenticated canonical capabilities 1–84, meta-rules 1–15 and complete interaction matrix; external witness custody and cross-platform/device qualification.
+- Next: inspect exact-head CI. If green, continue independently held witness checkpoint/recovery verification. Keep PR #22 draft/open/unmerged; autonomy L0/L1 and execution disabled.
