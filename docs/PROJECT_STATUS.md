@@ -834,3 +834,23 @@ Next: verify exact-head CI, then continue approval-history to independently held
 - Correction commit: 2c6c3aa8c05f52c2e6e3075e40fa3be45efc57af
 - Blockers remain: authenticated canonical capabilities 1–84, meta-rules 1–15 and complete interaction matrix; external witness custody and cross-platform/device qualification.
 - Next: inspect exact-head CI. If green, continue independently held witness checkpoint/recovery verification. Keep PR #22 draft/open/unmerged; autonomy L0/L1 and execution disabled.
+
+
+## Lifecycle checkpoint race detection — 2026-12-08
+
+- Fresh repository/PR inspection confirmed PR #1 is already merged into `main`; continued on open/draft/unmerged PR #22, branch `hardening/audit-transition-serialization`. Open PRs at inspection: #22, #21, #20 and #19; no standalone open issues were returned.
+- Rechecked the previous exact branch head `dbb6c846ad2d4d93c12a5fbd5157d99ac95f902b`: Tests, Security, Build and Formal Verification all completed successfully. Tests and Security passed; Build and TLC passed.
+- Safety review found `verify_lifecycle_chain_anchor` verified the local lifecycle head, then checked the external witness log, but did not re-read the registry. A lifecycle event committed during witness verification could make the function report the old checkpoint as `ANCHORED` even though the database had advanced.
+- Added a second read-only chain verification after witness verification. The anchor is accepted only if the current chain remains valid and its head still equals the initially checked head. The result reports `current_chain` and `chain_changed_during_verification`; any observed advance fails closed as `ANCHOR_MISMATCH`.
+- Implementation: [362f064f](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/362f064ff03418523b7fecb364cf2ab2ab191a0c).
+- Added a regression that advances the registry during witness verification and asserts the stale checkpoint is rejected: [617d6aa5](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/617d6aa5f21ae9f951746f11b17f296d9067ae38).
+- [ ] Exact final-head Ruff and pytest.
+- [ ] Exact final-head compileall and dependency check.
+- [ ] Exact final-head wheel build and TLC lifecycle verification.
+- CI started on code head `362f064f` (Tests, Security, Build and Formal Verification were in progress when inspected). No workflow run was yet returned for final test head `617d6aa5`; the increment is not verified.
+- No local checkout or Windows/device execution was available. GitHub Actions exact final-head evidence is required.
+- Limit: the second read catches an observed registry advance before/during witness verification; this is a point-in-time check, not a lock against privileged filesystem replacement or writes after the final read. The local chain is not an independent trust anchor.
+- Original canonical capability definitions 1–84, meta-rules 1–15 and complete interaction matrix remain blocked pending authenticated source. No definitions or unknown matrix relationships were invented. Unknown pairs remain blocked/escalated.
+- Safety unchanged: autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions require human approval. PR #22 remains open, draft and unmerged.
+
+Next: inspect exact final-head CI and fix any failures before unrelated work. If green, continue recovery verification for database replacement and stale independently held checkpoints; physical off-device/off-administrator witness custody remains an operator qualification, not a code-only claim.
