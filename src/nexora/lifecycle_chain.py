@@ -270,14 +270,25 @@ def verify_lifecycle_chain_anchor(database: Path, witness_log: Path, trusted_pub
         "event_type": witness.get("last_event_type"),
         "event_hash": witness.get("last_event_hash"),
     }
-    matches = (
+    # Re-read after external witness verification. The local database may have
+    # advanced between the initial chain read and receipt verification; in that
+    # case the old checkpoint must not be reported as anchoring the current DB.
+    current_chain = verify_lifecycle_chain_file(database)
+    chain_unchanged = (
+        current_chain.get("valid") is True
+        and current_chain.get("head_hash") == chain.get("head_hash")
+    )
+    checkpoint_matches = (
         latest.get("event_type") == "lifecycle_chain_head"
         and latest.get("event_hash") == chain.get("head_hash")
     )
+    matches = checkpoint_matches and chain_unchanged
     return {
         "valid": bool(witness.get("valid") and matches),
         "status": "ANCHORED" if matches and witness.get("valid") else "ANCHOR_MISMATCH",
         "chain": chain,
+        "current_chain": current_chain,
+        "chain_changed_during_verification": not chain_unchanged,
         "witness": witness,
         "latest_checkpoint": latest,
         "external_anchor": "VERIFIED" if matches and witness.get("valid") else "INVALID",
