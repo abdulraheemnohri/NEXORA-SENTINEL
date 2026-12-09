@@ -225,6 +225,31 @@ def _set_delete_journal_mode(connection: sqlite3.Connection) -> None:
         raise BackupError("sqlite_journal_mode_normalization_failed")
 
 
+def _fsync_directory(path: Path) -> None:
+    """Persist published directory entries where directory fsync is supported.
+
+    POSIX filesystems require syncing the containing directory after linking
+    backup and manifest files into their final names. Windows does not expose
+    a portable directory-fsync contract through Python's standard library.
+    """
+    if os.name != "posix":
+        return
+    flags = os.O_RDONLY
+    if hasattr(os, "O_DIRECTORY"):
+        flags |= os.O_DIRECTORY
+    descriptor: int | None = None
+    try:
+        descriptor = os.open(path, flags)
+        if not stat.S_ISDIR(os.fstat(descriptor).st_mode):
+            raise BackupError("backup_directory_sync_failed")
+        os.fsync(descriptor)
+    except OSError as exc:
+        raise BackupError("backup_directory_sync_failed") from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
 def _assert_path_matches_descriptor(
     path: Path, descriptor: int, error_code: str,
 ) -> None:
@@ -412,6 +437,10 @@ def create_backup(
         _assert_path_matches_descriptor(
             manifest_path, manifest_fd, "backup_published_manifest_changed",
         )
+        # Both final names are now published. Sync their containing directory
+        # before reporting success so a power loss cannot silently lose the
+        # directory entries after the file contents were fsynced.
+        _fsync_directory(destination.parent)
         succeeded = True
         return manifest
     except (OSError, sqlite3.Error) as exc:
