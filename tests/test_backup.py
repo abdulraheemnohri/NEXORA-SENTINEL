@@ -54,6 +54,37 @@ def test_backup_includes_wal_commits_and_verifies_signature(tmp_path):
     assert manifest["sha256"] == result["sha256"]
 
 
+def test_backup_fsyncs_directory_after_publish(tmp_path, monkeypatch):
+    source = _database(tmp_path / "source.sqlite3")
+    backup = tmp_path / "snapshot.sqlite3"
+    private, public, _ = _keys(tmp_path)
+    synced = []
+    monkeypatch.setattr(
+        backup_module, "_fsync_directory", lambda path: synced.append(Path(path)),
+    )
+
+    create_backup(source, backup, signing_key=private)
+
+    assert synced == [backup.parent]
+    assert verify_backup(backup, trusted_public_key=public)["valid"] is True
+
+
+def test_backup_removes_published_pair_if_directory_sync_fails(tmp_path, monkeypatch):
+    source = _database(tmp_path / "source.sqlite3")
+    backup = tmp_path / "snapshot.sqlite3"
+    private, _, _ = _keys(tmp_path)
+
+    def fail_directory_sync(_path):
+        raise BackupError("backup_directory_sync_failed")
+
+    monkeypatch.setattr(backup_module, "_fsync_directory", fail_directory_sync)
+    with pytest.raises(BackupError, match="backup_directory_sync_failed"):
+        create_backup(source, backup, signing_key=private)
+
+    assert not backup.exists()
+    assert not backup.with_name(backup.name + ".manifest.json").exists()
+
+
 def test_backup_detects_data_tampering(tmp_path):
     source = _database(tmp_path / "source.sqlite3")
     backup = tmp_path / "snapshot.sqlite3"
