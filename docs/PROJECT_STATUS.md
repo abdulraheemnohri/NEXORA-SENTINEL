@@ -854,3 +854,17 @@ Next: verify exact-head CI, then continue approval-history to independently held
 - Safety unchanged: autonomy L0/L1; execution disabled; privilege expansion and ENABLED transitions require human approval. PR #22 remains open, draft and unmerged.
 
 Next: inspect exact final-head CI and fix any failures before unrelated work. If green, continue recovery verification for database replacement and stale independently held checkpoints; physical off-device/off-administrator witness custody remains an operator qualification, not a code-only claim.
+
+
+### Signed backup publication directory durability — 2026-12-09
+
+- Added POSIX directory fsync after both signed backup and manifest final names are published. Files are already flushed/fsynced; this additionally persists the containing directory entries before `create_backup` reports success.
+- Directory-sync failure is fail-closed: the existing identity-bound cleanup removes only the backup/manifest leaves that still match the retained descriptors.
+- Windows has no portable directory-fsync contract in Python's standard library; this helper is a no-op there and Windows durability qualification remains explicitly outstanding.
+- Added two regressions: successful publication calls the directory sync before returning, and injected directory-sync failure removes the just-published pair without leaving a partial backup.
+- Code: [a311f4a2](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/a311f4a238c677ac1da32dc80974310ac8abdfbd); tests: [6bca9d56](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/commit/6bca9d560e9c0e62dc77cdc0ec32958dff949b33).
+- Exact-head Ruff, pytest, compileall, pip check, wheel build and TLC are pending; do not claim this increment verified until CI finishes on the final documentation head.
+- No local checkout/Windows/Android device verification was available. This does not qualify external witness custody, parent-directory tampering resistance, or power-loss behavior on particular filesystems.
+- Canonical capability definitions 1–84, meta-rules 1–15 and the complete interaction matrix remain source-blocked; no missing material was inferred. Autonomy remains L0/L1, execution disabled, privilege expansion human-gated; PR #22 remains open/draft/unmerged.
+
+Next: exact-head CI; then operator-controlled off-device/off-administrator witness transfer and restore qualification when independently controlled environments are available.
