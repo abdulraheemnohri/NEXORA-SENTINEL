@@ -868,3 +868,16 @@ Next: inspect exact final-head CI and fix any failures before unrelated work. If
 - Canonical capability definitions 1–84, meta-rules 1–15 and the complete interaction matrix remain source-blocked; no missing material was inferred. Autonomy remains L0/L1, execution disabled, privilege expansion human-gated; PR #22 remains open/draft/unmerged.
 
 Next: exact-head CI; then operator-controlled off-device/off-administrator witness transfer and restore qualification when independently controlled environments are available.
+
+
+## Signed backup publication durability verification — 2026-12-10
+
+- Re-inspected the repository, open PRs, issue search, PR #22 description, current backup implementation/tests, and exact-head workflow runs before continuing.
+- PR #1 is already merged into main; active safety work remains on `hardening/audit-transition-serialization` in draft PR #22. Other open PRs at inspection: #24 (Dependabot cryptography), #23 (Dependabot actions/download-artifact), #21 (provider registry), #20 (loopback diagnostics), and #19 (source validator). No standalone open issue was returned by the repository-scoped open-issue search.
+- The previous backup durability head `257b60d6e6e5de9dbb325ee563bfe6906431847d` has four completed successful pull-request workflows: Tests (run 48222089743), Security (48222089708), Build (48222089638), and Formal Verification (48222089742). These exact-head workflow results are the available CI evidence; no local Windows/Android execution is claimed.
+- The POSIX backup publication directory-fsync change and its two regression tests are therefore CI-verified on that SHA. This does not qualify Windows directory durability or filesystem power-loss behavior beyond the tested CI environment.
+- No production code change was needed in this run; the outstanding work is environmental/source qualification rather than another speculative filesystem change.
+- Blockers remain: authenticated canonical capabilities 1–84 and meta-rules 1–15 are incomplete; the complete interaction matrix remains unknown and unknown pairs stay blocked/escalated; independent off-device/off-administrator witness custody, Windows/macOS and Android device qualification, and OS-enforced sandboxing remain unverified.
+- Safety remains unchanged: autonomy L0/L1, execution disabled, and privilege expansion/ENABLED lifecycle transitions human-gated. PR #22 remains draft, open and unmerged. No release was published.
+
+Next: continue independent witness checkpoint/recovery binding review and qualify transfer/restore only when independently controlled storage, key custody and administrative control can be evidenced. Do not infer canonical definitions or interaction relationships.
