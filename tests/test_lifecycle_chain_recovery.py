@@ -4,6 +4,7 @@ import shutil
 
 from nexora.backup import create_backup, generate_backup_signing_key, restore_backup
 from nexora.lifecycle_chain import verify_lifecycle_chain_anchor, verify_lifecycle_chain_file
+from nexora.oversight import witness as witness_module
 from nexora.oversight.witness import IndependentWitness
 from nexora.registry import CapabilityRegistry
 
@@ -55,3 +56,43 @@ def test_lifecycle_checkpoint_survives_signed_backup_restore_and_external_copy(t
     )
     assert stale["valid"] is False
     assert stale["status"] == "ANCHOR_MISMATCH"
+
+
+
+def test_anchor_rejects_registry_advance_during_witness_verification(tmp_path, monkeypatch):
+    """A checkpoint must not be reported as anchoring a DB that advanced mid-check."""
+    registry_path = tmp_path / "live" / "registry.sqlite3"
+    registry = CapabilityRegistry(registry_path)
+    registry.register(7, "Anchor race qualification", "A", source_record=True)
+
+    witness_private = tmp_path / "keys" / "witness-private.pem"
+    witness_public = tmp_path / "keys" / "witness-public.pem"
+    generate_backup_signing_key(witness_private, witness_public)
+
+    witness_log = tmp_path / "witness" / "lifecycle.jsonl"
+    chain = verify_lifecycle_chain_file(registry_path)
+    IndependentWitness(witness_log, witness_private).attest(
+        chain["head_hash"], "lifecycle_chain_head"
+    )
+
+    original_verify = witness_module.verify_witness_chain
+
+    def verify_then_advance(log_path, trusted_key_path):
+        verified = original_verify(log_path, trusted_key_path)
+        CapabilityRegistry(registry_path).register(
+            8, "Concurrent lifecycle advance", "A", source_record=True
+        )
+        return verified
+
+    monkeypatch.setattr(
+        witness_module, "verify_witness_chain", verify_then_advance
+    )
+    result = verify_lifecycle_chain_anchor(
+        registry_path, witness_log, witness_public
+    )
+
+    assert result["valid"] is False
+    assert result["status"] == "ANCHOR_MISMATCH"
+    assert result["chain_changed_during_verification"] is True
+    assert result["current_chain"]["valid"] is True
+    assert result["current_chain"]["head_hash"] != chain["head_hash"]
