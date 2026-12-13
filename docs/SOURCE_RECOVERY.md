@@ -162,3 +162,26 @@ A fresh targeted conversation-context retrieval supersedes the earlier source-po
 **Current import decision:** capability definitions 1–84 and meta-rules 1–15 remain unavailable as verifiable verbatim source material. Do not import, normalize, paraphrase or infer them. The canonical import gate remains closed.
 
 **Required source artifact:** an export, attachment or pasted verbatim copy of the user-supplied specification that contains the exact records and rules. Once available, hash it, preserve the original wording, run the preview-only import validator, and require separate human review/approval before any canonical mutation.
+
+## Conversation source provenance recheck — 2026-12-13
+
+A fresh prior-conversation retrieval confirms that the user-authored message
+**“Self-Terminal AI — Complete Project Specification”** at
+2026-11-18 05:02:54 UTC contains PART III with capability definitions 1–264
+and PART IV with meta-rules 1–45. Therefore the requested ranges 1–84 and
+1–15 are contained in that original 264/45 specification; the earlier
+description of the source as a different, non-substitutable specification
+was too strong.
+
+The retrieval returned source metadata and completeness facts, but did not
+expose the verbatim message body or the individual definition/rule text in
+this run. This is a retrieval/access limitation, not evidence that the
+original user source never existed. The previously recorded excerpts for
+capabilities 1–6 and meta-rule 1 remain partial and are not sufficient for
+canonical import.
+
+**Current import decision remains BLOCKED:** no records are imported or
+normalized from summaries, memory metadata or partial excerpts. The complete
+verbatim source must be materialized from the original conversation before
+hashing, preview validation, human comparison and separately approved import.
+The interaction matrix remains unknown; no relationships are inferred.
