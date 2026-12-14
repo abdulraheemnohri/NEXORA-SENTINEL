@@ -307,3 +307,16 @@ The corrected SQLite handle fix removed the prior backup/restore temp-file error
 - Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated. PR #22 remains open/draft/unmerged; no release or capability activation.
 
 Next: obtain the authoritative PR branch head and its exact-head workflow results. Then continue the highest-priority recovery/witness integrity work; do not import specification records until the original verbatim text is available.
+
+
+## Recovery-history hardening verification — 2026-12-14
+
+- Fresh inspection reconfirmed PR #22 is open and draft on `hardening/audit-transition-serialization`; PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues. The branch exists; the GitHub connector did not expose its current ref SHA directly.
+- PR #22's latest recorded code commit is `c7d62f2562336b53970a32787ac73c5cf48f925c` and latest recorded documentation commit is `46da5a643789244c5d6fd79d5b4aa343baee1ec9`. The latter's pull-request workflow runs were fetched and each job was confirmed completed/success: Tests 45106407220, Security 45106407223, Build 45106407345, Formal Verification 45106407303.
+- The verified code increment hardens recovery-history JSONL and witness receipt streams using checked regular-file descriptors and locking; verifies signed receipt sequence, predecessor, signer fingerprint and signatures while collecting recovery hashes in one locked descriptor pass; and returns only history rows linked to verified receipt hashes. Four regressions cover symlinked history/receipt read and write paths and ensure unsafe receipt destinations do not create history rows.
+- These workflow results verify the recorded PR head `46da5a643789244c5d6fd79d5b4aa343baee1ec9`; they do not verify any later, undisclosed branch movement. Workflow evidence: Tests https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407220 ; Security https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407223 ; Build https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407345 ; Formal https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407303 .
+- Exact test count in this run was not independently extracted from job logs; the PR's prior record states 498 passed. Ruff, compileall, pip check and wheel build are recorded as successful for the code head, but this run only independently inspected the four workflow job conclusions.
+- Source blocker remains: full verbatim capability definitions 1–84 and meta-rules 1–15 are not materialized; no import. Interaction matrix remains unknown and unknown pairs block/escalate. Independent witness custody, platform/device qualification, OS-enforced sandbox and release qualification remain outstanding.
+- Safety remains L0/L1, execution disabled, human approval required for privilege expansion and ENABLED lifecycle transitions. PR #22 remains draft/open/unmerged; no release or activation.
+
+Next: obtain authoritative current branch ref and continue recovery integrity work only after confirming no later failing CI; then qualify independent witness transfer using separately controlled storage and keys. Do not claim off-device custody without physical evidence.
