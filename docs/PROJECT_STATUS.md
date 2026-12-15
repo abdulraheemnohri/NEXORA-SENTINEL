@@ -320,3 +320,20 @@ Next: obtain the authoritative PR branch head and its exact-head workflow result
 - Safety remains L0/L1, execution disabled, human approval required for privilege expansion and ENABLED lifecycle transitions. PR #22 remains draft/open/unmerged; no release or activation.
 
 Next: obtain authoritative current branch ref and continue recovery integrity work only after confirming no later failing CI; then qualify independent witness transfer using separately controlled storage and keys. Do not claim off-device custody without physical evidence.
+
+
+## Exact-head CI verification — 2026-12-15
+
+- Fresh inspection: PR #22 is open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. The branch search confirms the active branch exists. Repository-scoped issue search returned no standalone open issues. Other open PRs include #19–#21 and dependency PRs #23–#24.
+- Authoritative PR head from the PR object: `7957235608a32344fc4744aaf47a5b9afa12bd78`.
+- All four pull-request workflows for this exact head completed successfully. Job-level steps were inspected:
+  - Tests run 49208148208: Ruff, pytest and compileall all succeeded.
+  - Security run 49208148239: pip check, Ruff, compileall and pytest all succeeded.
+  - Build run 49208148216: `python -m build` and artifact upload succeeded.
+  - Formal Verification run 49208148210: TLC lifecycle safety model check succeeded.
+- Workflow links: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148208), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148239), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148216), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148210).
+- This confirms CI for the exact current PR head; it does not establish Windows/macOS/Android device qualification, independent off-device witness custody, privileged-host resistance, or OS-enforced sandboxing.
+- The original conversation-linked specification is identified, but its verbatim body for capabilities 1–84 and meta-rules 1–15 is not materialized. Canonical import remains blocked; no records or matrix relationships are inferred. Unknown interaction pairs remain blocked/escalated.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated. PR #22 remains open/draft/unmerged; no release or activation.
+
+Next: resume production work only after reviewing the remaining source-level recovery/restore trust boundary against this exact verified head. Prioritize a concrete regression for any demonstrated stale or out-of-band recovery state; do not claim independent custody without two independently controlled environments.
