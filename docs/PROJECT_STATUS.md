@@ -337,3 +337,21 @@ Next: obtain authoritative current branch ref and continue recovery integrity wo
 - Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated. PR #22 remains open/draft/unmerged; no release or activation.
 
 Next: resume production work only after reviewing the remaining source-level recovery/restore trust boundary against this exact verified head. Prioritize a concrete regression for any demonstrated stale or out-of-band recovery state; do not claim independent custody without two independently controlled environments.
+
+
+## Exact-head CI and recovery-boundary review — 2026-12-16
+
+- Re-inspected repository metadata, PR #22, open PRs, open issue search, recent commit search, project status and the current PR head. PR #22 remains open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues.
+- Authoritative PR head: `8fe921b6623f4ff252291a31912506d714cedc9b`.
+- All four exact-head pull-request workflows completed successfully, and their job steps were inspected:
+  - Tests run 49458114076: Ruff, pytest and compileall succeeded.
+  - Security run 49458114121: pip check, Ruff, compileall and pytest succeeded.
+  - Build run 49458114026: wheel build and artifact upload succeeded.
+  - Formal Verification run 49458114050: TLC lifecycle safety model check succeeded.
+- Workflow evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114076), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114121), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114026), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114050).
+- Reviewed the current backup snapshot/restore implementation and lifecycle-chain anchor verifier. The latter rechecks the local chain after witness verification, but it remains a point-in-time check and does not defend against privileged writes after the final read. Backup restore consumes a private verified snapshot; parent-directory and cross-platform/device qualification remain unverified. No new production-code change was made because this run had no checked-out working tree in which to execute and validate a regression before committing.
+- The current source-recovery document still contains only partial excerpts for capabilities 1–6 and meta-rule 1, and explicitly says these excerpts are insufficient for canonical import. The original full verbatim definitions 1–84 and meta-rules 1–15 remain unavailable as a reviewable artifact. No records or matrix relationships were invented. Unknown interaction pairs remain blocked/escalated.
+- Remaining blockers: complete verbatim source material and review; populated/authenticated interaction matrix; independently controlled off-device/off-administrator witness custody; Windows/macOS/Android device qualification; OS-enforced sandbox; full release qualification.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or capability activation.
+
+Next: obtain the exact source artifact for definitions/rules, and qualify restore/witness recovery using two independently controlled environments. Before further production changes, use a working checkout to run Ruff, pytest, compileall, pip check, wheel build and TLC against the exact commit.
