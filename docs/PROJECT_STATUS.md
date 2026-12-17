@@ -355,3 +355,16 @@ Next: resume production work only after reviewing the remaining source-level rec
 - Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or capability activation.
 
 Next: obtain the exact source artifact for definitions/rules, and qualify restore/witness recovery using two independently controlled environments. Before further production changes, use a working checkout to run Ruff, pytest, compileall, pip check, wheel build and TLC against the exact commit.
+
+
+## Exact-head CI verification — 2026-12-17
+
+- Fresh inspection confirmed PR #22 remains open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues. Other open PRs: #19–#21 and dependency PRs #23–#24.
+- Authoritative PR head: `b500bda25c4d4a7fa1d0294bc1ec7e5eba1a84df`.
+- All four pull-request workflows for this exact head completed successfully: Tests run 49708125416; Security run 49708125431; Build run 49708125427; Formal Verification run 49708125423. Each returned `status=completed`, `conclusion=success`.
+- Evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125416), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125431), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125427), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125423).
+- This run verified workflow conclusions but did not independently inspect every job step or execute a local checkout. No production code or regression test was changed. The exact-head CI evidence applies only to the SHA above.
+- Full verbatim capability definitions 1–84 and meta-rules 1–15 remain unavailable as a reviewable artifact; no canonical import. The interaction matrix remains unknown and unknown pairs remain blocked/escalated. Independent witness custody, Windows/macOS/Android qualification, OS-enforced sandbox and full release qualification remain outstanding.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or activation.
+
+Next: obtain an executable checkout before further production changes, inspect backup-creation and recovery-history boundaries, add a narrowly scoped regression for a demonstrated gap, and run Ruff, pytest, compileall, pip check, wheel build and TLC on the resulting exact commit. Do not claim independent witness custody without two independently controlled environments.
