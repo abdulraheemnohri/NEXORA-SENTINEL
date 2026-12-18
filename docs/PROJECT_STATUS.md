@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-12-13
+Last updated: 2026-12-18
 
 ## Current milestone
 
@@ -368,3 +368,21 @@ Next: obtain the exact source artifact for definitions/rules, and qualify restor
 - Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or activation.
 
 Next: obtain an executable checkout before further production changes, inspect backup-creation and recovery-history boundaries, add a narrowly scoped regression for a demonstrated gap, and run Ruff, pytest, compileall, pip check, wheel build and TLC on the resulting exact commit. Do not claim independent witness custody without two independently controlled environments.
+
+
+## Exact-head CI and original-source retrieval recheck — 2026-12-18
+
+- Fresh inspection: PR #22 is open, draft and unmerged on `hardening/audit-transition-serialization`, based on `feat/provider-registry-contract`; original PR #1 is already merged. Other open PRs: #19, #20, #21, #23 and #24. Repository-scoped search returned no standalone open issues.
+- Authoritative PR head: `bc82b99da3afc7647e664a34a9248a359fb86788` (94 commits; 24 changed files). Recent repository commit search returned newer-looking unrelated commit results without branch association; they were not treated as PR-head evidence.
+- All four pull-request workflows for this exact head completed successfully, and job steps were inspected:
+  - Tests run 49970903447: `ruff check src tests`, `pytest`, and `python -m compileall -q src` all succeeded.
+  - Security run 49970903450: `pip check`, Ruff, compileall and pytest all succeeded.
+  - Build run 49970903469: `python -m build` and artifact upload succeeded.
+  - Formal Verification run 49970903358: TLC lifecycle safety model check succeeded.
+- Workflow evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903447), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903450), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903469), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903358).
+- Re-read `docs/SOURCE_RECOVERY.md`: it contains only partial excerpts for capabilities 1–6 and meta-rule 1; these are explicitly unauthenticated/incomplete and cannot be canonicalized. A fresh targeted prior-conversation retrieval for the original “Self-Terminal AI — Complete Project Specification” (2026-11-18 05:02:54 UTC) returned no matching conversation. Therefore verbatim capabilities 1–84 and meta-rules 1–15 remain blocked; no import or inferred matrix relationships.
+- Reviewed current `src/nexora/backup.py` and `src/nexora/lifecycle_chain.py` from the PR branch. Existing backup creation uses checked descriptors/private staging and SQLite online backup, but stdlib SQLite still opens the source by pathname; descriptor identity checks narrow but do not eliminate same-user swap/restore races. Lifecycle chain remains tamper-evident only with an independent external checkpoint; its post-witness recheck is point-in-time and cannot prevent privileged writes after the final read. No source change was made because this run did not have a local executable checkout for safely reproducing and testing a further race regression.
+- No local Windows/Android device test or physical independent-witness custody test was performed. Parent-directory/privileged-host resistance, OS-enforced sandbox, platform qualification and full release qualification remain outstanding.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated; unknown interaction pairs remain blocked/escalated. PR #22 remains draft/open/unmerged; no release or activation.
+
+Next: use a local executable checkout to reproduce a concrete backup-source path-swap or recovery-anchor gap, add a deterministic regression, then run Ruff, pytest, compileall, pip check, wheel build and TLC on the resulting exact head. Do not claim independent witness custody without two separately controlled environments and keys.
