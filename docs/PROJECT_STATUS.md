@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-11-19
+Last updated: 2026-12-18
 
 ## Current milestone
 
@@ -12,6 +12,7 @@ Safety kernel, durable self-family proposal review, capability evidence/maturity
 - Evidence-gated lifecycle registry, signed Ed25519 approvals, append-only lifecycle/revocation/rollback records.
 - Persistent budget ledger, review-only scheduler and tool proposal queue.
 - WAL-safe signed SQLite backups, external trust-key verification, non-overwriting restore, independent witness receipts.
+- Backup verification and restore reject symlink/non-regular backup or manifest leaf paths, verify a private snapshot against the signed digest/size/SQLite metadata, and restore from that exact snapshot to avoid a verify-then-reopen pathname race. Restore destinations are checked with `lstat` and published without replacement.
 - Backup-first transactional migrations and recovery-copy workflow.
 - Six provisional self-* domains; typed L0/L1 settings, deterministic proposals and durable append-only review records.
 - Read-only terminal dashboard: overview, audit chain, proposals and capability registry. SQLite dashboard views open the database in read-only mode and do not initialize or mutate it.
@@ -38,11 +39,11 @@ Safety kernel, durable self-family proposal review, capability evidence/maturity
 
 ## Next priorities
 
-1. Qualify lifecycle chain and witness checkpoint backup/recovery procedures, and test cross-device external witness storage.
-2. Define source-backed evidence expiry/revocation semantics before implementing evidence freshness monitoring.
-3. Add a controlled, audited settings-change workflow only after defining per-setting authorization and rollback requirements.
-4. Test read-only dashboard and CLI behavior on supported Linux and Android Debian terminals.
-5. Obtain missing source-backed capability/meta-rule definitions and reviewed interaction relationships.
+1. Continue the safety gate: harden backup creation's source/temp/manifest path handling, then perform actual off-device/off-administrator witness transfer and restore qualification. Current automated witness-copy tests prove same-host portability only; physical custody and cross-device behavior remain unverified.
+2. Obtain the exact verbatim source for capability definitions 1–84 and meta-rules 1–15. Conversation-linked retrieval found a different 264-capability/45-rule specification and partial excerpts only; it is not a substitute. Canonical import remains blocked and no missing text may be inferred.
+3. Define source-backed evidence expiry/revocation semantics before implementing evidence freshness monitoring.
+4. Add a controlled, audited settings-change workflow only after defining per-setting authorization and rollback requirements.
+5. Test read-only dashboard and CLI behavior on supported Linux and Android Debian terminals.
 6. Design OS-enforced sandbox isolation before any execution feature.
 7. Verify the official LiteRT-LM CLI and a small `.litertlm` model on Pixel/Android Debian; only then test Qwen3-4B-Thinking-2507 with measured resource/throughput results.
 
@@ -96,7 +97,6 @@ Exact-SHA workflow status must be checked before treating this milestone as veri
 After all exact-SHA workflows pass, define the reviewed per-setting authorization and rollback requirements before implementing a controlled settings-change workflow. Do not expose settings mutation until those governance rules are approved.
 
 ## Settings change preview and path hardening — 2026-11-19
-
 - Added `nexora settings diff --config CURRENT --candidate PROPOSED`, a read-only comparison of validated settings files.
 - Changed settings return `REVIEW_REQUIRED`, `authorization=NOT_EVALUATED`, and `apply_supported=false`; identical settings return `NO_CHANGES`. The CLI returns exit code 3 for a non-empty diff and never writes either file.
 - No per-setting authorization matrix is assumed or fabricated. There is no settings apply command, policy mutation, feature enablement or autonomy increase.
@@ -195,7 +195,6 @@ The corrected SQLite handle fix removed the prior backup/restore temp-file error
   capabilities or executes tools.
 - Exact-head CI results must be checked for the current PR head before this
   increment is considered qualified.
-
 
 ## Verified audit search — 2026-11-19
 
@@ -297,59 +296,106 @@ The corrected SQLite handle fix removed the prior backup/restore temp-file error
   SQLite transaction. Duplicate/replayed receipts and multiple signed-review
   records for one proposal are rejected.
 - Proposal list/show, the structured proposal API and the terminal proposal
-  view re-verify stored signatures, proposal digest and nonce ledger.
-- A signed review remains review evidence only. It does not grant lifecycle
-  approval, authorize settings/policy changes, activate capabilities or
-  execute tools.
-- Exact-head CI, security checks and cross-platform qualification remain
-  required before this increment is considered verified.
+## Original specification provenance recheck — 2026-12-13
+
+- Re-inspected the open PRs, recent commits, issue search, PR #22 description, docs/PROJECT_STATUS.md and docs/SOURCE_RECOVERY.md. PR #1 is already merged; safety work remains on draft/open PR #22 and branch hardening/audit-transition-serialization. Open PRs include #22, #21, #20, #19 and Dependabot PRs #23/#24. No standalone open issue was returned by the repository-scoped issue search.
+- Prior-conversation retrieval confirms the original user-authored “Self-Terminal AI — Complete Project Specification” (2026-11-18 05:02:54 UTC) contains PART III capabilities 1–264 and PART IV meta-rules 1–45, so requested ranges 1–84 and 1–15 are within that source. Earlier repository wording that described it as a different, non-substitutable source was inaccurate and is corrected in docs/SOURCE_RECOVERY.md.
+- The retrieval exposed provenance/completeness metadata, not the verbatim body or the individual definition/rule text. The source is confirmed to exist in prior conversation context, but cannot be safely materialized from this retrieval result. No capability or meta-rule records were imported from summaries or partial excerpts; canonical import remains blocked pending the exact body.
+- The current repository status file had a stale “Last updated” date of 2026-12-05. This entry corrects the progress record. The available GitHub connector search did not provide the active PR branch's authoritative ref SHA, so this run does not claim exact-head CI status or a code verification result. A recent repository commit search returned unrelated older merged commit history; it is not treated as the active PR head.
+- The last explicitly recorded successful exact-head evidence in the PR history remains the four workflow runs on commit 257b60d6e6e5de9dbb325ee563bfe6906431847d (Tests 48222089743, Security 48222089708, Build 48222089638, Formal Verification 48222089742). Those results do not verify an unknown newer branch head.
+- Remaining blockers: verbatim source materialization for capabilities 1–84/meta-rules 1–15; the 264×264 interaction matrix remains unknown/unpopulated and unknown pairs remain blocked/escalated; independently controlled off-device/off-administrator witness custody; cross-platform/device qualification; OS-enforced sandboxing; release qualification.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated. PR #22 remains open/draft/unmerged; no release or capability activation.
+
+Next: obtain the authoritative PR branch head and its exact-head workflow results. Then continue the highest-priority recovery/witness integrity work; do not import specification records until the original verbatim text is available.
 
 
+## Recovery-history hardening verification — 2026-12-14
 
-## Read-only specification validator — 2026-11-19
+- Fresh inspection reconfirmed PR #22 is open and draft on `hardening/audit-transition-serialization`; PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues. The branch exists; the GitHub connector did not expose its current ref SHA directly.
+- PR #22's latest recorded code commit is `c7d62f2562336b53970a32787ac73c5cf48f925c` and latest recorded documentation commit is `46da5a643789244c5d6fd79d5b4aa343baee1ec9`. The latter's pull-request workflow runs were fetched and each job was confirmed completed/success: Tests 45106407220, Security 45106407223, Build 45106407345, Formal Verification 45106407303.
+- The verified code increment hardens recovery-history JSONL and witness receipt streams using checked regular-file descriptors and locking; verifies signed receipt sequence, predecessor, signer fingerprint and signatures while collecting recovery hashes in one locked descriptor pass; and returns only history rows linked to verified receipt hashes. Four regressions cover symlinked history/receipt read and write paths and ensure unsafe receipt destinations do not create history rows.
+- These workflow results verify the recorded PR head `46da5a643789244c5d6fd79d5b4aa343baee1ec9`; they do not verify any later, undisclosed branch movement. Workflow evidence: Tests https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407220 ; Security https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407223 ; Build https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407345 ; Formal https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/45106407303 .
+- Exact test count in this run was not independently extracted from job logs; the PR's prior record states 498 passed. Ruff, compileall, pip check and wheel build are recorded as successful for the code head, but this run only independently inspected the four workflow job conclusions.
+- Source blocker remains: full verbatim capability definitions 1–84 and meta-rules 1–15 are not materialized; no import. Interaction matrix remains unknown and unknown pairs block/escalate. Independent witness custody, platform/device qualification, OS-enforced sandbox and release qualification remain outstanding.
+- Safety remains L0/L1, execution disabled, human approval required for privilege expansion and ENABLED lifecycle transitions. PR #22 remains draft/open/unmerged; no release or activation.
 
-- Added \`nexora spec-validate\` and \`nexora.spec_validation.validate_specification\`.
-- Validates capability and meta-rule record shapes, exact integer ID ranges,
-  duplicate IDs, canonical family/status vocabulary, declared missing ranges,
-  immutable meta-rule flags, interaction-matrix dimensions and precedence.
-- Any declared matrix entry must reference two source-backed IDs and contain
-  a source reference plus a SHA-256 evidence fingerprint.
-- Duplicate JSON keys, symlinks, non-regular paths and malformed JSON fail
-  validation. The command never repairs, imports or rewrites source artifacts.
-- Distinguishes \`VALID_PARTIAL_BLOCKED\` from \`INVALID\`; structural validity
-  does not imply source completeness, governance approval or execution authority.
+Next: obtain authoritative current branch ref and continue recovery integrity work only after confirming no later failing CI; then qualify independent witness transfer using separately controlled storage and keys. Do not claim off-device custody without physical evidence.
 
 
+## Exact-head CI verification — 2026-12-15
 
-## Optional Litestar local diagnostics API
+- Fresh inspection: PR #22 is open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. The branch search confirms the active branch exists. Repository-scoped issue search returned no standalone open issues. Other open PRs include #19–#21 and dependency PRs #23–#24.
+- Authoritative PR head from the PR object: `7957235608a32344fc4744aaf47a5b9afa12bd78`.
+- All four pull-request workflows for this exact head completed successfully. Job-level steps were inspected:
+  - Tests run 49208148208: Ruff, pytest and compileall all succeeded.
+  - Security run 49208148239: pip check, Ruff, compileall and pytest all succeeded.
+  - Build run 49208148216: `python -m build` and artifact upload succeeded.
+  - Formal Verification run 49208148210: TLC lifecycle safety model check succeeded.
+- Workflow links: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148208), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148239), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148216), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49208148210).
+- This confirms CI for the exact current PR head; it does not establish Windows/macOS/Android device qualification, independent off-device witness custody, privileged-host resistance, or OS-enforced sandboxing.
+- The original conversation-linked specification is identified, but its verbatim body for capabilities 1–84 and meta-rules 1–15 is not materialized. Canonical import remains blocked; no records or matrix relationships are inferred. Unknown interaction pairs remain blocked/escalated.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated. PR #22 remains open/draft/unmerged; no release or activation.
 
-- Added \`nexora api --port 8765\` using an optional Litestar/Uvicorn dependency
-  group; the default installation remains lightweight.
-- Added GET-only \`/healthz\` and \`/api/v1/\` routes for system status,
-  specification readiness/validation, source capability inventory and
-  proposal review history.
-- The launcher binds explicitly to \`127.0.0.1\`, fixes the Host allowlist to
-  loopback names, rejects symlink/non-directory data roots, and provides no
-  mutation or execution handlers.
-- API responses carry explicit read-only and disabled-control fields.
-- This is intentionally not a LAN/public API and is not a control/authorization
-  surface. Integration tests exercise read methods, blocked POST, and
-  no-storage-creation behavior.
-
+Next: resume production work only after reviewing the remaining source-level recovery/restore trust boundary against this exact verified head. Prioritize a concrete regression for any demonstrated stale or out-of-band recovery state; do not claim independent custody without two independently controlled environments.
 
 
-## Provider registry and model catalogue
+## Exact-head CI and recovery-boundary review — 2026-12-16
 
-- Added a deterministic metadata-only provider registry with a source-backed
-  LiteRT-LM text-generation descriptor.
-- Added strict schema validation for \`config/models.yaml\`, duplicate model
-  ID rejection, provider/format/modality qualification, relative artifact
-  path containment and symlink rejection.
-- When an operator supplies SHA-256, the catalogue computes and compares it.
-  Missing hashes remain UNVERIFIED; hash equality is not treated as a
-  publisher signature or execution approval.
-- Added \`nexora providers\` and \`nexora models catalog\` inspection commands.
-- Added GET-only \`/api/v1/providers\` and \`/api/v1/models\` routes.
-- Provider selection and model inventory remain metadata only. No automatic
-  provider execution, model loading, download, inference or tool invocation
-  is introduced.
+- Re-inspected repository metadata, PR #22, open PRs, open issue search, recent commit search, project status and the current PR head. PR #22 remains open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues.
+- Authoritative PR head: `8fe921b6623f4ff252291a31912506d714cedc9b`.
+- All four exact-head pull-request workflows completed successfully, and their job steps were inspected:
+  - Tests run 49458114076: Ruff, pytest and compileall succeeded.
+  - Security run 49458114121: pip check, Ruff, compileall and pytest succeeded.
+  - Build run 49458114026: wheel build and artifact upload succeeded.
+  - Formal Verification run 49458114050: TLC lifecycle safety model check succeeded.
+- Workflow evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114076), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114121), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114026), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49458114050).
+- Reviewed the current backup snapshot/restore implementation and lifecycle-chain anchor verifier. The latter rechecks the local chain after witness verification, but it remains a point-in-time check and does not defend against privileged writes after the final read. Backup restore consumes a private verified snapshot; parent-directory and cross-platform/device qualification remain unverified. No new production-code change was made because this run had no checked-out working tree in which to execute and validate a regression before committing.
+- The current source-recovery document still contains only partial excerpts for capabilities 1–6 and meta-rule 1, and explicitly says these excerpts are insufficient for canonical import. The original full verbatim definitions 1–84 and meta-rules 1–15 remain unavailable as a reviewable artifact. No records or matrix relationships were invented. Unknown interaction pairs remain blocked/escalated.
+- Remaining blockers: complete verbatim source material and review; populated/authenticated interaction matrix; independently controlled off-device/off-administrator witness custody; Windows/macOS/Android device qualification; OS-enforced sandbox; full release qualification.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or capability activation.
+
+Next: obtain the exact source artifact for definitions/rules, and qualify restore/witness recovery using two independently controlled environments. Before further production changes, use a working checkout to run Ruff, pytest, compileall, pip check, wheel build and TLC against the exact commit.
+
+
+## Exact-head CI verification — 2026-12-17
+
+- Fresh inspection confirmed PR #22 remains open, draft and unmerged on `hardening/audit-transition-serialization`, stacked on `feat/provider-registry-contract`; original PR #1 is already merged. Repository-scoped open-issue search returned no standalone open issues. Other open PRs: #19–#21 and dependency PRs #23–#24.
+- Authoritative PR head: `b500bda25c4d4a7fa1d0294bc1ec7e5eba1a84df`.
+- All four pull-request workflows for this exact head completed successfully: Tests run 49708125416; Security run 49708125431; Build run 49708125427; Formal Verification run 49708125423. Each returned `status=completed`, `conclusion=success`.
+- Evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125416), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125431), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125427), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49708125423).
+- This run verified workflow conclusions but did not independently inspect every job step or execute a local checkout. No production code or regression test was changed. The exact-head CI evidence applies only to the SHA above.
+- Full verbatim capability definitions 1–84 and meta-rules 1–15 remain unavailable as a reviewable artifact; no canonical import. The interaction matrix remains unknown and unknown pairs remain blocked/escalated. Independent witness custody, Windows/macOS/Android qualification, OS-enforced sandbox and full release qualification remain outstanding.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require human approval. PR #22 remains draft/open/unmerged; no release or activation.
+
+Next: obtain an executable checkout before further production changes, inspect backup-creation and recovery-history boundaries, add a narrowly scoped regression for a demonstrated gap, and run Ruff, pytest, compileall, pip check, wheel build and TLC on the resulting exact commit. Do not claim independent witness custody without two independently controlled environments.
+
+
+## Exact-head CI and original-source retrieval recheck — 2026-12-18
+
+- Fresh inspection: PR #22 is open, draft and unmerged on `hardening/audit-transition-serialization`, based on `feat/provider-registry-contract`; original PR #1 is already merged. Other open PRs: #19, #20, #21, #23 and #24. Repository-scoped search returned no standalone open issues.
+- Authoritative PR head: `bc82b99da3afc7647e664a34a9248a359fb86788` (94 commits; 24 changed files). Recent repository commit search returned newer-looking unrelated commit results without branch association; they were not treated as PR-head evidence.
+- All four pull-request workflows for this exact head completed successfully, and job steps were inspected:
+  - Tests run 49970903447: `ruff check src tests`, `pytest`, and `python -m compileall -q src` all succeeded.
+  - Security run 49970903450: `pip check`, Ruff, compileall and pytest all succeeded.
+  - Build run 49970903469: `python -m build` and artifact upload succeeded.
+  - Formal Verification run 49970903358: TLC lifecycle safety model check succeeded.
+- Workflow evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903447), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903450), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903469), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/49970903358).
+- Re-read `docs/SOURCE_RECOVERY.md`: it contains only partial excerpts for capabilities 1–6 and meta-rule 1; these are explicitly unauthenticated/incomplete and cannot be canonicalized. A fresh targeted prior-conversation retrieval for the original “Self-Terminal AI — Complete Project Specification” (2026-11-18 05:02:54 UTC) returned no matching conversation. Therefore verbatim capabilities 1–84 and meta-rules 1–15 remain blocked; no import or inferred matrix relationships.
+- Reviewed current `src/nexora/backup.py` and `src/nexora/lifecycle_chain.py` from the PR branch. Existing backup creation uses checked descriptors/private staging and SQLite online backup, but stdlib SQLite still opens the source by pathname; descriptor identity checks narrow but do not eliminate same-user swap/restore races. Lifecycle chain remains tamper-evident only with an independent external checkpoint; its post-witness recheck is point-in-time and cannot prevent privileged writes after the final read. No source change was made because this run did not have a local executable checkout for safely reproducing and testing a further race regression.
+- No local Windows/Android device test or physical independent-witness custody test was performed. Parent-directory/privileged-host resistance, OS-enforced sandbox, platform qualification and full release qualification remain outstanding.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions human-gated; unknown interaction pairs remain blocked/escalated. PR #22 remains draft/open/unmerged; no release or activation.
+
+Next: use a local executable checkout to reproduce a concrete backup-source path-swap or recovery-anchor gap, add a deterministic regression, then run Ruff, pytest, compileall, pip check, wheel build and TLC on the resulting exact head. Do not claim independent witness custody without two separately controlled environments and keys.
+
+
+## Exact-head verification and source-recovery recheck — 2026-12-19
+
+- Fresh repository inspection: public repository remains writable; original PR #1 is closed/merged into `main`. Active safety work remains PR #22, open/draft/unmerged, branch `hardening/audit-transition-serialization`, base `feat/provider-registry-contract`. PR #22 head at inspection: `e4705c2e7cf339d0ed7baf687a6129926d8e2416` (95 commits, 24 changed files). Other open PRs include #19–#21 and dependency PRs #23–#24. Repository-scoped open issue search returned no standalone issues.
+- Exact-head pull_request workflows for `e4705c2e7cf339d0ed7baf687a6129926d8e2416` all completed successfully: Tests run 50215020719; Security run 50215020661; Build run 50215020656; Formal Verification run 50215020681. Each reported `completed/success`. Evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50215020719), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50215020661), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50215020656), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50215020681).
+- Reviewed current `src/nexora/backup.py`, `src/nexora/file_lock.py`, and backup regression tests. Creation retains a checked source descriptor and checks path identity around SQLite pathname operations, but stdlib sqlite3 still opens the database by pathname; the same-user swap-and-restore race is narrowed, not eliminated. Existing tests cover symlink/non-regular paths, observed path replacement, staging cleanup, signed snapshot verification and restore path substitution. No production-code change was made: this run has no executable local checkout to reproduce a new race and run regression tests safely.
+- Re-read `docs/SOURCE_RECOVERY.md` and performed a fresh targeted conversation search for the original 2026-11-18 “Self-Terminal AI — Complete Project Specification” verbatim body, including capability IDs 1–84 and meta-rules 1–15. No conversation matched. Existing source note documents only partial excerpts (capabilities 1–6 and meta-rule 1), explicitly not authenticated as a complete canonical source. No import, normalization, paraphrase or inferred matrix relationships. Unknown interaction pairs remain blocked/escalated.
+- No local Ruff/pytest/compileall/pip-check/wheel/TLC execution was performed. The four exact-head GitHub Actions workflows above are the available verification evidence. No physical Android/Windows/macOS, independent off-device witness-custody or hardware-key test is claimed.
+- Remaining blockers: exact verbatim source artifact for capability definitions 1–84 and meta-rules 1–15; complete evidence-backed interaction matrix; elimination or explicit containment of the SQLite pathname race; independent witness custody across separately controlled environments; OS-enforced sandbox; platform/device qualification; complete release qualification.
+- Safety unchanged: autonomy L0/L1; execution disabled; privilege expansion and ENABLED lifecycle transitions require explicit human approval. PR #22 remains draft/open/unmerged; no release or capability activation.
+
+Next: obtain an executable checkout, reproduce the SQLite source-path race deterministically (or establish a documented platform-specific containment), add regression coverage, and run Ruff, pytest, compileall, pip check, wheel build and TLC on the exact resulting commit. Keep source import blocked until the verbatim original artifact is available and independently reviewed.
