@@ -399,3 +399,21 @@ Next: use a local executable checkout to reproduce a concrete backup-source path
 - Safety unchanged: autonomy L0/L1; execution disabled; privilege expansion and ENABLED lifecycle transitions require explicit human approval. PR #22 remains draft/open/unmerged; no release or capability activation.
 
 Next: obtain an executable checkout, reproduce the SQLite source-path race deterministically (or establish a documented platform-specific containment), add regression coverage, and run Ruff, pytest, compileall, pip check, wheel build and TLC on the exact resulting commit. Keep source import blocked until the verbatim original artifact is available and independently reviewed.
+
+
+## Exact-head CI verification — 2026-12-20
+
+- Fresh GitHub inspection confirmed PR #22 is open, draft and unmerged; branch `hardening/audit-transition-serialization`, base `feat/provider-registry-contract`, head `5bb4e59a8875be33dd500d1ad398adefdf885f3f`. Original PR #1 is already merged into `main`. Other open PRs: #19, #20, #21, #23 and #24. Repository-scoped open-issue search returned no standalone open issues.
+- All four pull_request workflows for exact head `5bb4e59a8875be33dd500d1ad398adefdf885f3f` completed successfully:
+  - Tests run 50437469845: install dev dependencies, `ruff check src tests`, `pytest`, and `python -m compileall -q src` all passed.
+  - Security run 50437469855: `pip check`, Ruff, compileall and pytest all passed.
+  - Build run 50437469833: `python -m build` and artifact upload passed.
+  - Formal Verification run 50437469831: TLC lifecycle safety model check passed.
+- Job-level step summaries were inspected; every step in each of the four jobs completed successfully. Evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50437469845), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50437469855), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50437469833), [Formal Verification](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50437469831).
+- Re-read `docs/SOURCE_RECOVERY.md`: it confirms provenance of the original 264-capability/45-meta-rule specification, but not the verbatim body. Partial excerpts are not canonical. Definitions 1–84 and meta-rules 1–15 remain blocked pending materialization and review of exact original text. Unknown interaction-matrix pairs remain blocked/escalated.
+- Re-reviewed `src/nexora/backup.py` and backup tests. Existing coverage rejects unsafe leaf paths and observed source replacement; the implementation still uses stdlib SQLite path-based opening with descriptor/path identity checks. A same-user swap-and-restore race is narrowed but not proven eliminated. No production-code change or new regression test is claimed in this run because an executable local checkout was not available.
+- No local test execution, Android/Windows/macOS device test, independent off-device witness-custody test or hardware-key test is claimed. CI evidence above is GitHub-hosted evidence for the exact head.
+- Remaining blockers: exact verbatim source artifact; complete evidence-backed interaction matrix; SQLite path-race elimination or explicit platform containment; independent witness custody across separately controlled environments; OS-enforced sandbox; platform qualification; release qualification.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require explicit human approval. PR #22 remains open/draft/unmerged; no release or capability activation.
+
+Next: obtain an executable checkout and reproduce the SQLite source-path swap-and-restore race, then implement a narrow mitigation with deterministic regression coverage. Run Ruff, pytest, compileall, pip check, wheel build and TLC on the exact resulting commit. Keep canonical source import blocked until the verbatim source is available and independently reviewed.
