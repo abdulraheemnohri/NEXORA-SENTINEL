@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-12-18
+Last updated: 2026-12-21
 
 ## Current milestone
 
@@ -417,3 +417,15 @@ Next: obtain an executable checkout, reproduce the SQLite source-path race deter
 - Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require explicit human approval. PR #22 remains open/draft/unmerged; no release or capability activation.
 
 Next: obtain an executable checkout and reproduce the SQLite source-path swap-and-restore race, then implement a narrow mitigation with deterministic regression coverage. Run Ruff, pytest, compileall, pip check, wheel build and TLC on the exact resulting commit. Keep canonical source import blocked until the verbatim source is available and independently reviewed.
+
+
+## Scheduled verification and source-consistency review — 2026-12-21
+
+- Fresh GitHub inspection: PR #22 is open, draft, mergeable and unmerged; head branch `hardening/audit-transition-serialization`, base `feat/provider-registry-contract`, exact head `abc0d843e9e5d485727b06f4268ebd033dfd8099`. Original PR #1 is already merged; continuing on the active stacked safety branch is necessary. The repository-scoped open-issue search returned no standalone open issues. PR #22's description still contains historical run notes and is not treated as current proof by itself.
+- Exact-head pull_request workflows for `abc0d843e9e5d485727b06f4268ebd033dfd8099` all completed successfully: Tests run 50577913364, Security run 50577913351, Build run 50577913415, Formal Verification run 50577913354. Each returned `completed/success`. Evidence: [Tests](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50577913364), [Security](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50577913351), [Build](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50577913415), [Formal](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/50577913354). These are GitHub-hosted exact-SHA results; no local/device run is claimed.
+- Re-read `src/nexora/backup.py`, `tests/test_backup.py`, and `docs/SOURCE_RECOVERY.md`. Backup creation still calls SQLite through a pathname URI after opening a checked source descriptor and checking path identity around SQLite operations. This narrows but does not prove elimination of a same-user swap-and-restore race. No mitigation or regression test was added in this run because the connected GitHub file interface provides source inspection and repository file writes, not an executable checkout; changing security-sensitive code without running the deterministic regression would be unsafe.
+- Source provenance remains unresolved at the verbatim-text level. `docs/SOURCE_RECOVERY.md` records partial excerpts and several historical provenance corrections; none exposes the complete original text for capability definitions 1–84 and meta-rules 1–15. `docs/PROJECT_STATUS.md` previously described the source as a “different 264/45 specification”; that characterization is not a reliable substitute for exact text. Canonical import remains BLOCKED. No records or interaction relationships are inferred. Unknown matrix pairs remain blocked/escalated.
+- Remaining blockers: executable checkout and deterministic SQLite pathname-race reproduction/mitigation; complete verbatim source artifact for requested capabilities/rules; complete source-backed interaction matrix; independent off-device/off-administrator witness custody; OS-enforced sandbox; physical Android/Windows/macOS qualification; release qualification.
+- Safety unchanged: autonomy L0/L1, execution disabled, privilege expansion and ENABLED lifecycle transitions require explicit human approval. PR #22 remains open/draft/unmerged; no release or capability activation.
+
+Next: obtain an executable checkout and reproduce the SQLite source-path swap-and-restore race. Add a deterministic regression and a platform-supported mitigation, then run Ruff, pytest, compileall, pip check, wheel build and TLC. Keep canonical source import blocked until the verbatim source can be materialized and reviewed.
