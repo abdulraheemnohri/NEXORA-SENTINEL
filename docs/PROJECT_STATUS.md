@@ -1,6 +1,6 @@
 # Project Status — NEXORA Sentinel
 
-Last updated: 2026-12-21
+Last updated: 2026-12-24
 
 ## Current milestone
 
@@ -442,3 +442,17 @@ Next: obtain an executable checkout and reproduce the SQLite source-path swap-an
 - Safety unchanged: L0/L1 autonomy, execution disabled, privilege expansion and ENABLED lifecycle transitions require explicit human approval. No PR merge, release publication or capability activation.
 
 Next: implement and regression-test a source-opening mitigation for the SQLite backup-creation path race in an executable checkout. A POSIX descriptor-backed SQLite URI may be evaluated for POSIX only; Windows requires a separately verified safe strategy or an explicit fail-closed limitation. Run Ruff, pytest, compileall, pip check, wheel build and TLC, then verify exact-head Actions. Do not claim the race closed until deterministic race tests pass on each supported platform.
+
+
+## Automation verification — 2026-12-24
+
+- Fresh inspection on 2026-12-24 confirmed PR #22 remains open, draft, unmerged and mergeable; head is `9b5b7ef5bb5654a368ebe4b5ce5bdaad4830659a`, base is `feat/provider-registry-contract`. The repository default branch is `main`; the original PR #1 is already merged.
+- Exact-head pull-request workflows on that SHA: Tests 50966519943, Security 50966519953, Build 50966520062, Formal Verification 50966519939 — all completed successfully. These are GitHub-hosted results; no local checkout or local execution is claimed.
+- Re-inspected `src/nexora/backup.py` and `tests/test_backup.py`. The source still opens SQLite through `file:{source}?mode=ro` after descriptor/path checks. Those checks do not prove closure of the narrow same-user swap-and-restore race. Restore-from-verified-private-snapshot remains a separate protection and does not solve the creation-side race.
+- No production-code mitigation was applied: the connector provides repository file/PR operations but no executable checkout in this run. A guessed cross-platform workaround would be unsafe; descriptor-backed URI behavior and SQLite sidecar semantics need executable POSIX and Windows regression tests before claiming mitigation.
+- The current `docs/PROJECT_STATUS.md` continues to list canonical source definitions 1–84 and meta-rules 1–15 as unsupplied, the 264×264 interaction matrix as unpopulated, and OS-enforced sandbox/device/off-device witness qualification as outstanding. Unknown policy pairs remain blocked.
+- Safety remains L0/L1; execution disabled; privilege expansion and ENABLED lifecycle transitions require explicit human approval.
+
+### Next task
+
+Obtain an executable checkout, build a deterministic race harness for the interval between source identity checks and SQLite pathname open, then implement only a platform-qualified mitigation. Run Ruff, pytest, compileall, pip check, wheel build and TLC, and verify the exact resulting SHA in Actions. Do not claim race closure or release readiness until evidence covers each supported platform.
