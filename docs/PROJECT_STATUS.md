@@ -456,3 +456,18 @@ Next: implement and regression-test a source-opening mitigation for the SQLite b
 ### Next task
 
 Obtain an executable checkout, build a deterministic race harness for the interval between source identity checks and SQLite pathname open, then implement only a platform-qualified mitigation. Run Ruff, pytest, compileall, pip check, wheel build and TLC, and verify the exact resulting SHA in Actions. Do not claim race closure or release readiness until evidence covers each supported platform.
+
+
+## Automation verification — 2026-12-25
+
+- Fresh connected-GitHub inspection confirmed PR #22 remains open and draft on `hardening/audit-transition-serialization`, based on `feat/provider-registry-contract`; original PR #1 is already merged. Other open PRs: #19, #20, #21, #23 and #24. Repository-scoped standalone open issues: none returned.
+- Verified current PR head `e625c0eb1b7b49262dad0fec88def77b7bad4fe5` by comparing it with the previously documented head `9b5b7ef5bb5654a368ebe4b5ce5bdaad4830659a`: exactly one documentation commit ahead, no behind commits. The PR body identifies this as the latest head.
+- Exact-head pull-request workflows for `e625c0eb1b7b49262dad0fec88def77b7bad4fe5` all completed successfully: Tests [51497514519](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/51497514519), Security [51497514501](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/51497514501), Build [51497514529](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/51497514529), Formal Verification [51497514582](https://github.com/abdulraheemnohri/NEXORA-SENTINEL/actions/runs/51497514582). Inspected jobs: Ruff, pytest, compileall, pip check and wheel build succeeded; TLC job concluded success (the returned job detail exposed its TLC download step and successful job conclusion).
+- Re-read `src/nexora/backup.py`, `tests/test_backup.py`, and `docs/SOURCE_RECOVERY.md`. Backup creation still opens SQLite via a pathname after descriptor/path identity checks; the existing regression replaces the path before a later identity check, but does not prove closure of the narrow check-to-SQLite-open swap-and-restore interval. Restore-from-verified-private-snapshot remains a separate defense.
+- Targeted repository search did not find a complete canonical source artifact. `docs/SOURCE_RECOVERY.md` records only partial capability excerpts 1–6 and meta-rule 1, plus source headings/ranges. Definitions 1–84 and meta-rules 1–15 cannot be imported canonically from these fragments. The 264×264 interaction matrix remains unknown/unpopulated; unknown pairs must block/escalate.
+- No production-code edit or local test execution was made: the connected GitHub operations available here provide repository file/PR/workflow access but no executable checkout. A speculative cross-platform SQLite workaround would be unsafe. POSIX descriptor/URI and Windows behavior still require executable regression testing.
+- Safety remains L0/L1; execution disabled; privilege expansion and ENABLED lifecycle transitions require explicit human approval. No merge, release, or capability activation.
+
+### Next task
+
+Obtain an executable checkout and deterministically reproduce the SQLite source-path swap-and-restore race specifically between the final path identity check and SQLite's pathname open. Implement only a platform-qualified mitigation, or fail closed on platforms without a verified safe strategy. Run Ruff, pytest, compileall, pip check, wheel build and TLC, then verify the exact resulting commit in GitHub Actions. Do not claim race closure until POSIX and Windows tests establish it.
